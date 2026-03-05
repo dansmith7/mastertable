@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мастер-таблица — Производство</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #18181c;
+      --surface-hover: #1e1e24;
+      --border: #2a2a32;
+      --text: #e4e4e7;
+      --text-muted: #71717a;
+      --accent: #22c55e;
+      --accent-dim: #16a34a;
+      --warning: #eab308;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Mulish', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 2rem;
+      color: var(--text);
+    }
+    .tabs {
+      display: flex;
+      gap: 0.25rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 0.6rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+    .tab:hover { background: var(--surface-hover); color: var(--text); }
+    .tab.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      background: var(--surface);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    th, td {
+      padding: 0.75rem 1rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--surface-hover);
+      font-weight: 600;
+      color: var(--text);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(34, 197, 94, 0.05); }
+    .num { font-family: 'Mulish', system-ui, sans-serif; text-align: center; }
+    .chart-row {
+      display: grid;
+      grid-template-columns: 100px minmax(0, 1fr) 110px;
+      align-items: center;
+      column-gap: 8px;
+      row-gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .chart-label { font-size: 0.85rem; color: var(--text); }
+    .chart-bar {
+      width: 100%;
+      height: 32px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: row;
+    }
+    .chart-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.3s;
+    }
+    .chart-fill.plan { background: transparent; }
+    .chart-fill.fact { background: var(--accent); }
+    .chart-fill.single { background: linear-gradient(90deg, var(--accent-dim), var(--accent)); }
+    .chart-fill.danger { background: linear-gradient(90deg, #b91c1c, var(--danger)); }
+    .chart-row-danger .chart-label,
+    .chart-row-danger .chart-val { color: var(--danger); }
+    .chart-val { font-family: 'Mulish', system-ui, sans-serif; font-size: 0.85rem; text-align: right; flex-shrink: 0; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      overflow: visible;
+    }
+    .card-title { font-size: 0.75rem; color: var(--text); margin-bottom: 0.25rem; }
+    .card-value { font-family: 'Mulish', system-ui, sans-serif; font-size: 1.5rem; font-weight: 600; color: var(--accent); }
+    .month-select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+      cursor: pointer;
+    }
+    .status { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; }
+    .status-delivered { background: rgba(34, 197, 94, 0.2); color: var(--accent); }
+    .status-transit { background: rgba(234, 179, 8, 0.2); color: var(--warning); }
+    .status-other { background: rgba(113, 113, 122, 0.2); color: var(--text-muted); }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      padding: 1rem 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      align-items: center;
+    }
+    .filter-bar-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-right: 0.5rem;
+    }
+    .filter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .filter-item span {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .filter-bar select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      min-width: 110px;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .filter-bar select:hover { border-color: var(--text-muted); }
+    .filter-bar select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.15); }
+    .filter-reset {
+      margin-left: auto;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.8rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-reset:hover { border-color: var(--text-muted); color: var(--text); }
+    .table-wrapper { margin-top: 0.5rem; }
+    .expand-btn {
+      width: 24px; height: 24px;
+      background: var(--border);
+      border: none;
+      border-radius: 4px;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    .expand-btn:hover { background: var(--accent); color: var(--bg); }
+    .expand-btn.expanded { transform: rotate(90deg); }
+    .project-row { font-weight: 600; background: rgba(34, 197, 94, 0.08); }
+    .subproject-row { background: rgba(34, 197, 94, 0.08); }
+    .subproject-row td:first-child { padding-left: 2.5rem; border-left: 3px solid rgba(34, 197, 94, 0.4); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Мастер-таблица — Производство</h1>
+    <div class="tabs">
+      <button class="tab active" data-panel="dashboard">Дашборд</button>
+      <button class="tab" data-panel="production">Производство в Китае</button>
+      <button class="tab" data-panel="zakup">Закупка в РФ</button>
+      <button class="tab" data-panel="logistics">Логистика в РФ</button>
+      <button class="tab" data-panel="paika">Пайка</button>
+      <button class="tab" data-panel="sborka">Сборка</button>
+      <button class="tab" data-panel="sklad">Поступление на склад</button>
+      <button class="tab" data-panel="oplaty">Оплаты</button>
+    </div>
+
+    <div id="dashboard" class="panel active">
+      <select class="month-select" id="monthSelect"></select>
+      <div style="display: flex; gap: 1.5rem; margin-bottom: 1rem; font-size: 0.8rem; color: var(--text-muted);">
+        <span><span style="display: inline-block; width: 12px; height: 12px; background: var(--accent); border-radius: 2px; vertical-align: middle;"></span> Факт / План</span>
+      </div>
+      <div id="dashboardProjects" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 1rem;"></div>
+      <h3 style="margin: 2rem 0 1rem; font-size: 1rem;">Сводка по месяцам (все проекты)</h3>
+      <table id="dashboardTable">
+        <thead>
+          <tr>
+            <th>Месяц</th>
+            <th class="num">Пайка план</th>
+            <th class="num">Пайка факт</th>
+            <th class="num">Сборка план</th>
+            <th class="num">Сборка факт</th>
+            <th class="num">Готово план</th>
+            <th class="num">Готово факт</th>
+            <th class="num">К отгрузке</th>
+            <th class="num" style="color: var(--danger);">Логистика остаток</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div id="production" class="panel">
+      <div id="productionFilters" class="filter-bar"></div>
+      <div class="table-wrapper"><table id="productionTable"></table></div>
+    </div>
+    <div id="zakup" class="panel">
+      <div id="zakupFilters" class="filter-bar"></div>
+      <div class="table-wrapper"><table id="zakupTable"></table></div>
+    </div>
+    <div id="logistics" class="panel">
+      <div id="logisticsFilters" class="filter-bar"></div>
+      <div class="table-wrapper"><table id="logisticsTable"></table></div>
+    </div>
+    <div id="paika" class="panel">
+      <div id="paikaFilters" class="filter-bar"></div>
+      <div class="table-wrapper"><table id="paikaTable"></table></div>
+    </div>
+    <div id="sborka" class="panel">
+      <div id="sborkaFilters" class="filter-bar"></div>
+      <div class="table-wrapper"><table id="sborkaTable"></table></div>
+    </div>
+    <div id="sklad" class="panel">
+      <div id="skladFilters" class="filter-bar"></div>
+      <div class="table-wrapper"><table id="skladTable"></table></div>
+    </div>
+    <div id="oplaty" class="panel">
+      <div id="oplatyFilters" class="filter-bar"></div>
+      <div class="table-wrapper"><table id="oplatyTable"></table></div>
+    </div>
+  </div>
+
+  <script>
+    let data = null;
+
+    async function loadData() {
+      try {
+        const res = await fetch('data.json');
+        if (!res.ok) throw new Error('Ошибка загрузки: ' + res.status);
+        data = await res.json();
+        if (!data || (!data.dashboard && !data.production)) {
+          throw new Error('Файл data.json пуст или повреждён. Запустите: python3 export_data.py');
+        }
+        init();
+      } catch (e) {
+        console.error(e);
+        const isFile = location.protocol === 'file:';
+        const hint = isFile ? 'Нельзя открывать файл напрямую. Запустите локальный сервер:' : '';
+        document.body.innerHTML = `
+          <div class="container" style="padding: 3rem;">
+            <h1 style="color: var(--danger);">Не удалось загрузить данные</h1>
+            <p style="margin: 1rem 0; color: var(--text-muted);">${hint || e.message}</p>
+            <p style="margin: 1rem 0;">Запустите в терминале:</p>
+            <pre style="background: var(--surface); padding: 1rem; border-radius: 8px; overflow-x: auto;">cd "/Users/danil/Desktop/Мастер таблица"
+python3 export_data.py
+python3 -m http.server 4000</pre>
+            <p style="margin: 1rem 0;">Затем откройте в браузере: <a href="http://localhost:4000" style="color: var(--accent);">http://localhost:4000</a></p>
+          </div>
+        `;
+      }
+    }
+
+    function fmtNum(v) {
+      if (v == null || v === '' || isNaN(v)) return '—';
+      const n = Number(v);
+      return n.toLocaleString('ru', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+    }
+
+    function fmtMoney(v) {
+      const s = fmtNum(v);
+      return s === '—' ? s : s + ' ₽';
+    }
+
+    function fmtDollar(v) {
+      const s = fmtNum(v);
+      return s === '—' ? s : '$ ' + s;
+    }
+
+    function fmtDate(v) {
+      if (!v) return '—';
+      const s = String(v).slice(0, 10);
+      return s === '1899-12-30' || s.startsWith('1899') ? '—' : s;
+    }
+
+    function cellVal(val) {
+      if (val == null || val === '') return '—';
+      if (typeof val === 'number' && !isNaN(val)) return fmtNum(val);
+      if (typeof val === 'string' && /^\d{4}-\d{2}/.test(val)) return fmtDate(val);
+      if (typeof val === 'object' && val.constructor?.name === 'Date') return fmtDate(val.toISOString());
+      return String(val);
+    }
+
+    function renderTable(container, rows, columns, numericColumns) {
+      if (!container) return;
+      if (!rows || !rows.length) {
+        container.innerHTML = '<p style="color: var(--text-muted); padding: 2rem;">Нет данных</p>';
+        return;
+      }
+      const firstRow = rows.find(r => r && typeof r === 'object');
+      const headers = columns || (firstRow ? Object.keys(firstRow).filter(k => k) : []);
+      const numCols = new Set(numericColumns || []);
+      const hasSubprojects = headers.includes('Подпроект') && rows.some(r => r.Подпроект != null && String(r.Подпроект).trim());
+      const displayHeaders = headers.filter(h => h !== 'Подпроект');
+
+      let html = '<thead><tr>';
+      if (hasSubprojects) html += '<th style="width:36px"></th>';
+      displayHeaders.forEach(h => { html += `<th class="${numCols.has(h) ? 'num' : ''}">${h}</th>`; });
+      html += '</tr></thead><tbody>';
+
+      if (hasSubprojects) {
+        const byProject = {};
+        rows.forEach(row => {
+          const p = row.Проект != null ? String(row.Проект).trim() : '';
+          if (!byProject[p]) byProject[p] = [];
+          byProject[p].push(row);
+        });
+        Object.entries(byProject).forEach(([proj, projRows]) => {
+          const withSub = projRows.filter(r => r.Подпроект != null && String(r.Подпроект).trim());
+          if (withSub.length > 0) {
+            const sumRow = {};
+            const summableCols = new Set(['Произведено план', 'Произведено факт', 'Кол-во (план)', 'Кол-во (факт)', 'Кол-во', 'Готово (шт)', 'К отгрузке (шт)', 'К поступлению', 'Получено фактически', 'Сумма (план)', 'Сумма (факт)', 'Остаток к оплате']);
+            const projectRow = projRows.find(r => !r.Подпроект || !String(r.Подпроект).trim());
+            displayHeaders.forEach(h => {
+              if (numCols.has(h) && summableCols.has(h)) {
+                sumRow[h] = projRows.reduce((s, r) => s + (Number(r[h]) || 0), 0);
+              } else if (numCols.has(h) && h === 'Стоимость' && projectRow != null && (projectRow[h] != null && projectRow[h] !== '')) {
+                sumRow[h] = projectRow[h];
+              } else if (h === 'Стоимость сборки' || (h === 'Стоимость' && projRows.some(r => r[h] != null) && new Set(projRows.map(r => r[h]).filter(v => v != null)).size > 1)) {
+                sumRow[h] = '—';
+              } else if (numCols.has(h)) {
+                const first = projRows[0][h];
+                sumRow[h] = first != null ? first : '—';
+              } else if (h === 'Проект') {
+                sumRow[h] = proj || '—';
+              } else if (h === 'Компонент' || h === 'Тип (Платформа/Матплата)') {
+                const uniq = [...new Set(projRows.map(r => r[h]).filter(Boolean))];
+                sumRow[h] = uniq.length > 1 ? '—' : (uniq[0] || '—');
+              } else {
+                const first = projRows[0][h];
+                sumRow[h] = first != null && first !== '' ? first : '—';
+              }
+            });
+            const rowId = 'proj-' + proj.replace(/\s/g, '_');
+            html += `<tr class="project-row" data-proj="${rowId}">`;
+            html += `<td><button class="expand-btn" data-toggle="${rowId}" aria-label="Развернуть">▶</button></td>`;
+            displayHeaders.forEach(h => {
+              const val = h === 'Проект' ? proj : sumRow[h];
+              const isNum = numCols.has(h);
+              const display = typeof val === 'string' && val.startsWith('<') ? val : cellVal(val);
+              html += `<td class="${isNum ? 'num' : ''}">${display}</td>`;
+            });
+            html += '</tr>';
+            projRows.forEach(subRow => {
+              const subName = subRow.Подпроект != null ? String(subRow.Подпроект).trim() : '';
+              if (!subName) return;
+              html += `<tr class="subproject-row" data-parent="${rowId}" style="display:none">`;
+              html += '<td></td>';
+              displayHeaders.forEach(h => {
+                const val = h === 'Проект' ? subName : subRow[h];
+                const isNum = numCols.has(h);
+                const display = typeof val === 'string' && val.startsWith('<') ? val : cellVal(val);
+                html += `<td class="${isNum ? 'num' : ''}">${display}</td>`;
+              });
+              html += '</tr>';
+            });
+          } else {
+            projRows.forEach(row => {
+              html += '<tr><td></td>';
+              displayHeaders.forEach(h => {
+                const val = row[h];
+                const isNum = numCols.has(h) || (typeof val === 'number' && !isNaN(val));
+                const display = typeof val === 'string' && val.startsWith('<') ? val : cellVal(val);
+                html += `<td class="${isNum ? 'num' : ''}">${display}</td>`;
+              });
+              html += '</tr>';
+            });
+          }
+        });
+      } else {
+        rows.forEach(row => {
+          html += '<tr>';
+          headers.forEach(h => {
+            const val = row[h];
+            const isNum = numCols.has(h) || (typeof val === 'number' && !isNaN(val));
+            const display = typeof val === 'string' && val.startsWith('<') ? val : cellVal(val);
+            html += `<td class="${isNum ? 'num' : ''}">${display}</td>`;
+          });
+          html += '</tr>';
+        });
+      }
+      html += '</tbody>';
+      container.innerHTML = html;
+
+      if (hasSubprojects) {
+        container.querySelectorAll('.expand-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.toggle;
+            const subRows = container.querySelectorAll(`tr[data-parent="${id}"]`);
+            const isExp = btn.classList.toggle('expanded');
+            subRows.forEach(r => { r.style.display = isExp ? '' : 'none'; });
+          });
+        });
+      }
+    }
+
+    function getDisplayVal(row, col) {
+      const val = row[col];
+      if (typeof val === 'string' && val.startsWith('<')) return val.replace(/<[^>]+>/g, '').trim() || '—';
+      return cellVal(val);
+    }
+
+    function countFilled(row) {
+      let n = 0;
+      for (const v of Object.values(row || {})) {
+        if (v != null && v !== '' && v !== '—' && !(typeof v === 'number' && isNaN(v))) n++;
+      }
+      return n;
+    }
+
+    function sortByFilled(rows) {
+      return [...rows].sort((a, b) => countFilled(b) - countFilled(a));
+    }
+
+    function createFilterableTable(filterBarId, tableId, rows, columns, numericColumns) {
+      const filterBar = document.getElementById(filterBarId);
+      const table = document.getElementById(tableId);
+      if (!filterBar || !table) return;
+      if (!rows || !rows.length) {
+        filterBar.innerHTML = '';
+        table.innerHTML = '<p style="color: var(--text-muted); padding: 2rem;">Нет данных</p>';
+        return;
+      }
+
+      const firstRow = rows.find(r => r && typeof r === 'object');
+      const headers = columns || (firstRow ? Object.keys(firstRow).filter(k => k) : []);
+      const filterHeaders = headers.filter(h => h !== 'Комментарий');
+
+      function getUniqueValues(col) {
+        const vals = new Set();
+        rows.forEach(r => {
+          const v = getDisplayVal(r, col);
+          if (v != null) vals.add(String(v));
+        });
+        return [...vals].sort((a, b) => String(a).localeCompare(String(b)));
+      }
+
+      function escAttr(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+      filterBar.innerHTML = `
+        <span class="filter-bar-title">Фильтры</span>
+        ${filterHeaders.map((h, i) => {
+          const options = getUniqueValues(h);
+          const colIdx = headers.indexOf(h);
+          return `
+            <div class="filter-item">
+              <span>${h}</span>
+              <select data-filter-idx="${colIdx}">
+                <option value="__all__">Все</option>
+                ${options.map(v => `<option value="${escAttr(v)}">${escAttr(v)}</option>`).join('')}
+              </select>
+            </div>
+          `;
+        }).join('')}
+        <button type="button" class="filter-reset">Сбросить</button>
+      `;
+
+      const applyFilters = () => {
+          const filters = {};
+          filterBar.querySelectorAll('select').forEach(s => {
+            const col = headers[parseInt(s.dataset.filterIdx, 10)];
+            if (!col) return;
+            if (s.value !== '__all__') filters[col] = s.value;
+          });
+          const filtered = rows.filter(row => {
+            for (const [col, val] of Object.entries(filters)) {
+              if (String(getDisplayVal(row, col)) !== val) return false;
+            }
+            return true;
+          });
+          renderTable(table, filtered, headers, numericColumns);
+        };
+
+      filterBar.querySelector('.filter-reset').addEventListener('click', () => {
+        filterBar.querySelectorAll('select').forEach(s => { s.value = '__all__'; });
+        applyFilters();
+      });
+
+      filterBar.querySelectorAll('select').forEach(sel => {
+        sel.addEventListener('change', () => {
+          applyFilters();
+        });
+      });
+
+      renderTable(table, rows, headers, numericColumns);
+    }
+
+    function statusClass(s) {
+      if (!s) return 'status-other';
+      const t = String(s).toLowerCase();
+      if (t.includes('доставлено')) return 'status-delivered';
+      if (t.includes('в пути') || t.includes('станция') || t.includes('погран')) return 'status-transit';
+      return 'status-other';
+    }
+
+    function init() {
+      document.querySelectorAll('.tab').forEach(t => {
+        t.onclick = () => {
+          document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+          document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+          t.classList.add('active');
+          document.getElementById(t.dataset.panel).classList.add('active');
+        };
+      });
+
+      const months = data.dashboard.map(d => d.Месяц);
+      const sel = document.getElementById('monthSelect');
+      months.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        sel.appendChild(opt);
+      });
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      sel.value = months.includes(currentMonth) ? currentMonth : months[0];
+
+      function singleBar(val, maxVal, fillClass) {
+        const v = Number(val) || 0;
+        const pct = maxVal ? Math.min(100, (v / maxVal) * 100) : 0;
+        const cls = fillClass || 'single';
+        return `
+          <div class="chart-bar">
+            <div class="chart-fill ${cls}" style="width:${pct}%"></div>
+          </div>
+        `;
+      }
+
+      function planFactBar(fact, plan) {
+        const f = Number(fact) || 0, p = Number(plan) || 0;
+        const scale = p > 0 ? p : (f > 0 ? f : 1);
+        const pct = scale ? Math.min(100, (f / scale) * 100) : 0;
+        return `
+          <div class="chart-bar">
+            <div class="chart-fill single" style="width:${pct}%"></div>
+          </div>
+        `;
+      }
+
+      function updateDashboard() {
+        const m = sel.value;
+        const byProject = (data.dashboard_by_project || []).filter(d => d.Месяц === m);
+        const projectsContainer = document.getElementById('dashboardProjects');
+        const maxGoto = Math.max(...byProject.map(r => Math.max(Number(r['Готово план']) || 0, Number(r['Готово факт']) || 0)), 1);
+        const maxOtgr = Math.max(...byProject.map(r => Number(r['К отгрузке']) || 0), 1);
+        const maxLog = Math.max(...byProject.map(r => Number(r['Логистика остаток']) || 0), 1);
+        const allProjects = [...new Set((data.dashboard_by_project || []).map(r => r.Проект).filter(Boolean))];
+        const projectNames = allProjects.length ? allProjects : [...new Set(byProject.map(r => r.Проект))];
+        const rowAll = data.dashboard.find(d => d.Месяц === m) || {};
+        if (!projectNames.length && data.dashboard) {
+          projectNames.push('Все проекты');
+        }
+        projectsContainer.innerHTML = projectNames.map(proj => {
+          const row = proj === 'Все проекты' ? rowAll : (byProject.find(r => r.Проект === proj) || {});
+          const hasData = (row['Пайка план'] || row['Пайка факт'] || row['Сборка план'] || row['Сборка факт'] || row['Готово план'] || row['Готово факт'] || row['К отгрузке'] || row['Логистика остаток']) > 0;
+          if (!hasData) return `
+            <div class="card" style="margin-bottom: 1rem;">
+              <div class="card-title" style="font-size: 1rem; margin-bottom: 0.75rem;">${proj}</div>
+              <p style="color: var(--text-muted); font-size: 0.85rem;">Нет данных за выбранный месяц</p>
+            </div>
+          `;
+          return `
+            <div class="card" style="margin-bottom: 1.5rem;">
+              <div class="card-title" style="font-size: 1rem; font-weight: 600; margin-bottom: 1rem;">${proj}</div>
+              <div class="chart-row">
+                <span class="chart-label">Пайка</span>
+                ${planFactBar(row['Пайка факт'], row['Пайка план'])}
+                <span class="chart-val">${fmtNum(row['Пайка факт'])} / ${fmtNum(row['Пайка план'])}</span>
+              </div>
+              <div class="chart-row">
+                <span class="chart-label">Сборка</span>
+                ${planFactBar(row['Сборка факт'], row['Сборка план'])}
+                <span class="chart-val">${fmtNum(row['Сборка факт'])} / ${fmtNum(row['Сборка план'])}</span>
+              </div>
+              <div class="chart-row">
+                <span class="chart-label">Готово</span>
+                ${planFactBar(row['Готово факт'], row['Готово план'])}
+                <span class="chart-val">${fmtNum(row['Готово факт'])} / ${fmtNum(row['Готово план'])}</span>
+              </div>
+              <div class="chart-row">
+                <span class="chart-label">К отгрузке</span>
+                ${singleBar(row['К отгрузке'], maxOtgr)}
+                <span class="chart-val">${fmtNum(row['К отгрузке'])}</span>
+              </div>
+              <div class="chart-row chart-row-danger">
+                <span class="chart-label">Логистика остаток</span>
+                ${singleBar(row['Логистика остаток'], maxLog, 'danger')}
+                <span class="chart-val">${fmtNum(row['Логистика остаток'])}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      sel.onchange = updateDashboard;
+      updateDashboard();
+
+      const dashTbody = document.querySelector('#dashboardTable tbody');
+      dashTbody.innerHTML = data.dashboard.map(row => `
+        <tr>
+          <td>${row.Месяц}</td>
+          <td class="num">${fmtNum(row['Пайка план'])}</td>
+          <td class="num">${fmtNum(row['Пайка факт'])}</td>
+          <td class="num">${fmtNum(row['Сборка план'])}</td>
+          <td class="num">${fmtNum(row['Сборка факт'])}</td>
+          <td class="num">${fmtNum(row['Готово план'])}</td>
+          <td class="num">${fmtNum(row['Готово факт'])}</td>
+          <td class="num">${fmtNum(row['К отгрузке'])}</td>
+          <td class="num" style="color: var(--danger);">${fmtNum(row['Логистика остаток'])}</td>
+        </tr>
+      `).join('');
+
+      createFilterableTable('productionFilters', 'productionTable', sortByFilled(data.production.map(r => ({
+        ...r,
+        'Стоимость': fmtDollar(r['Стоимость'])
+      }))), null, ['Стоимость', 'Произведено план', 'Произведено факт']);
+      const zakupRows = data.zakup.map(r => ({
+        ...r,
+        'Стоимость': fmtMoney(r['Стоимость'])
+      }));
+      const zakupCols = ['Проект', 'Подпроект', 'Компонент', 'Стоимость', 'Кол-во (план)', 'Кол-во (факт)', 'Комментарий'];
+      createFilterableTable('zakupFilters', 'zakupTable', sortByFilled(zakupRows), zakupCols, ['Стоимость', 'Кол-во (план)', 'Кол-во (факт)']);
+
+      const logRows = data.logistics.map(r => ({
+        ...r,
+        'Плановая дата прихода в РФ': fmtDate(r['Плановая дата прихода в РФ']),
+        'Статус': r.Статус ? `<span class="status ${statusClass(r.Статус)}">${r.Статус}</span>` : '—'
+      }));
+      const logCols = ['Проект', 'Подпроект', 'Тип (Платформа/Матплата)', 'Кол-во', 'Статус', 'Локация', 'Плановая дата прихода в РФ', 'Комментарий'];
+      createFilterableTable('logisticsFilters', 'logisticsTable', sortByFilled(logRows), logCols, ['Кол-во']);
+
+      const paikaCols = ['Проект', 'Дата пайки', 'Кол-во (план)', 'Кол-во (факт)'];
+      createFilterableTable('paikaFilters', 'paikaTable', sortByFilled(data.paika.map(r => ({ ...r, 'Дата пайки': fmtDate(r['Дата пайки']) }))), paikaCols, ['Кол-во (план)', 'Кол-во (факт)']);
+
+      const sborkaRows = data.sborka.map(r => {
+        const {Месяц, ...rest} = r;
+        return {
+          ...rest,
+          'Дата сборки': fmtDate(r['Дата сборки']),
+          'Стоимость сборки': fmtMoney(r['Стоимость сборки'])
+        };
+      });
+      createFilterableTable('sborkaFilters', 'sborkaTable', sortByFilled(sborkaRows), null, ['Кол-во (план)', 'Кол-во (факт)', 'Стоимость сборки']);
+
+      const skladFiltered = data.sklad.filter(r => r.Проект || r['К поступлению'] != null || r['Получено фактически'] != null);
+      const skladRows = skladFiltered.map(r => ({
+        Проект: r.Проект,
+        Подпроект: r.Подпроект,
+        'Дата поступления': fmtDate(r['Дата поступления']),
+        'К поступлению': r['К поступлению'],
+        'Получено фактически': r['Получено фактически']
+      }));
+      const skladCols = ['Проект', 'Подпроект', 'Дата поступления', 'К поступлению', 'Получено фактически'];
+      createFilterableTable('skladFilters', 'skladTable', sortByFilled(skladRows), skladCols, ['К поступлению', 'Получено фактически']);
+
+      createFilterableTable('oplatyFilters', 'oplatyTable', sortByFilled(data.oplaty.map(r => ({
+        ...r,
+        'Дата платежа': fmtDate(r['Дата платежа']),
+        'Сумма (план)': fmtMoney(r['Сумма (план)']),
+        'Сумма (факт)': fmtMoney(r['Сумма (факт)']),
+        'Остаток к оплате': fmtMoney(r['Остаток к оплате'])
+      }))), null, ['Сумма (план)', 'Сумма (факт)', 'Остаток к оплате']);
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
