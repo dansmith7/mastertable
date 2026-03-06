@@ -155,12 +155,14 @@ def sync_sborka():
             sub_val = sub if pd.notna(sub) and str(sub).strip() else None
             p = get_plan(proj, sub_val)
             plan = p if p is not None else saved.get("Кол-во (план)")
+            # SR — пока ничего не собрано
+            fact = 0 if proj == "SR" else saved.get("Кол-во (факт)")
             sborka_rows.append({
                 "Проект": proj,
                 "Подпроект": sub_val,
                 "Дата сборки": saved.get("Дата сборки"),
                 "Кол-во (план)": plan,
-                "Кол-во (факт)": saved.get("Кол-во (факт)"),
+                "Кол-во (факт)": fact,
                 "Стоимость сборки": cost,
             })
 

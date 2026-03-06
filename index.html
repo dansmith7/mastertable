@@ -244,10 +244,9 @@
             <th class="num">Пайка факт</th>
             <th class="num">Сборка план</th>
             <th class="num">Сборка факт</th>
-            <th class="num">Готово план</th>
-            <th class="num">Готово факт</th>
-            <th class="num">К отгрузке</th>
-            <th class="num" style="color: var(--danger);">Логистика остаток</th>
+            <th class="num">Поступило план</th>
+            <th class="num">Поступило факт</th>
+            <th class="num">Забрано из Китая</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -289,7 +288,7 @@
 
     async function loadData() {
       try {
-        const res = await fetch('data.json');
+        const res = await fetch('data.json?t=' + Date.now());
         if (!res.ok) throw new Error('Ошибка загрузки: ' + res.status);
         data = await res.json();
         if (!data || (!data.dashboard && !data.production)) {
@@ -604,18 +603,27 @@ python3 -m http.server 4000</pre>
         const m = sel.value;
         const byProject = (data.dashboard_by_project || []).filter(d => d.Месяц === m);
         const projectsContainer = document.getElementById('dashboardProjects');
-        const maxGoto = Math.max(...byProject.map(r => Math.max(Number(r['Готово план']) || 0, Number(r['Готово факт']) || 0)), 1);
-        const maxOtgr = Math.max(...byProject.map(r => Number(r['К отгрузке']) || 0), 1);
-        const maxLog = Math.max(...byProject.map(r => Number(r['Логистика остаток']) || 0), 1);
-        const allProjects = [...new Set((data.dashboard_by_project || []).map(r => r.Проект).filter(Boolean))];
-        const projectNames = allProjects.length ? allProjects : [...new Set(byProject.map(r => r.Проект))];
+        const maxPostup = Math.max(...byProject.map(r => Math.max(Number(r['Поступило план'] ?? r['Готово план']) || 0, Number(r['Поступило факт'] ?? r['Готово факт']) || 0)), 1);
+        const maxZabrat = Math.max(...byProject.map(r => Math.max(Number(r['Забрать факт'] ?? r['Логистика остаток']) || 0, Number(r['Забрать план'] ?? r['Логистика план']) || 0)), 1);
+        const PROJECT_ORDER = ['RT', 'SR', 'Профдисплеи', 'SL', 'RR', 'Собственный OPS'];
+        const excludeMatplata = (p) => !p || p.startsWith('Матплата') || ['Матплата Профдисплеи', 'Матплата SR', 'Матплата RT'].includes(p);
+        const allProjects = [...new Set((data.dashboard_by_project || []).map(r => r.Проект).filter(p => p && !excludeMatplata(p)))];
+        const projectNames = (allProjects.length ? allProjects : [...new Set(byProject.map(r => r.Проект).filter(p => p && !excludeMatplata(p)))]).sort((a, b) => {
+          const ia = PROJECT_ORDER.indexOf(a);
+          const ib = PROJECT_ORDER.indexOf(b);
+          return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        });
         const rowAll = data.dashboard.find(d => d.Месяц === m) || {};
         if (!projectNames.length && data.dashboard) {
           projectNames.push('Все проекты');
         }
         projectsContainer.innerHTML = projectNames.map(proj => {
           const row = proj === 'Все проекты' ? rowAll : (byProject.find(r => r.Проект === proj) || {});
-          const hasData = (row['Пайка план'] || row['Пайка факт'] || row['Сборка план'] || row['Сборка факт'] || row['Готово план'] || row['Готово факт'] || row['К отгрузке'] || row['Логистика остаток']) > 0;
+          const postuplenoPlan = row['Поступило план'] ?? row['Готово план'];
+          const postuplenoFact = row['Поступило факт'] ?? row['Готово факт'];
+          const zabratPlan = row['Забрать план'] ?? row['Логистика план'];
+          const zabratFact = row['Забрать факт'] ?? row['Логистика остаток'];
+          const hasData = (row['Пайка план'] || row['Пайка факт'] || row['Сборка план'] || row['Сборка факт'] || postuplenoPlan || postuplenoFact || zabratPlan || zabratFact) > 0;
           if (!hasData) return `
             <div class="card" style="margin-bottom: 1rem;">
               <div class="card-title" style="font-size: 1rem; margin-bottom: 0.75rem;">${proj}</div>
@@ -636,19 +644,14 @@ python3 -m http.server 4000</pre>
                 <span class="chart-val">${fmtNum(row['Сборка факт'])} / ${fmtNum(row['Сборка план'])}</span>
               </div>
               <div class="chart-row">
-                <span class="chart-label">Готово</span>
-                ${planFactBar(row['Готово факт'], row['Готово план'])}
-                <span class="chart-val">${fmtNum(row['Готово факт'])} / ${fmtNum(row['Готово план'])}</span>
+                <span class="chart-label">Поступило на склад</span>
+                ${planFactBar(postuplenoFact, postuplenoPlan)}
+                <span class="chart-val">${fmtNum(postuplenoFact)} / ${fmtNum(postuplenoPlan)}</span>
               </div>
               <div class="chart-row">
-                <span class="chart-label">К отгрузке</span>
-                ${singleBar(row['К отгрузке'], maxOtgr)}
-                <span class="chart-val">${fmtNum(row['К отгрузке'])}</span>
-              </div>
-              <div class="chart-row chart-row-danger">
-                <span class="chart-label">Логистика остаток</span>
-                ${singleBar(row['Логистика остаток'], maxLog, 'danger')}
-                <span class="chart-val">${fmtNum(row['Логистика остаток'])}</span>
+                <span class="chart-label">Забрано из Китая</span>
+                ${planFactBar(zabratFact, zabratPlan)}
+                <span class="chart-val">${fmtNum(zabratFact)} / ${fmtNum(zabratPlan)}</span>
               </div>
             </div>
           `;
@@ -659,19 +662,23 @@ python3 -m http.server 4000</pre>
       updateDashboard();
 
       const dashTbody = document.querySelector('#dashboardTable tbody');
-      dashTbody.innerHTML = data.dashboard.map(row => `
+      dashTbody.innerHTML = data.dashboard.map(row => {
+        const postuplenoPlan = row['Поступило план'] ?? row['Готово план'];
+        const postuplenoFact = row['Поступило факт'] ?? row['Готово факт'];
+        const zabratPlan = row['Забрать план'] ?? row['Логистика план'];
+        const zabratFact = row['Забрать факт'] ?? row['Логистика остаток'];
+        return `
         <tr>
           <td>${row.Месяц}</td>
           <td class="num">${fmtNum(row['Пайка план'])}</td>
           <td class="num">${fmtNum(row['Пайка факт'])}</td>
           <td class="num">${fmtNum(row['Сборка план'])}</td>
           <td class="num">${fmtNum(row['Сборка факт'])}</td>
-          <td class="num">${fmtNum(row['Готово план'])}</td>
-          <td class="num">${fmtNum(row['Готово факт'])}</td>
-          <td class="num">${fmtNum(row['К отгрузке'])}</td>
-          <td class="num" style="color: var(--danger);">${fmtNum(row['Логистика остаток'])}</td>
+          <td class="num">${fmtNum(postuplenoPlan)}</td>
+          <td class="num">${fmtNum(postuplenoFact)}</td>
+          <td class="num">${fmtNum(zabratFact)} / ${fmtNum(zabratPlan)}</td>
         </tr>
-      `).join('');
+      `}).join('');
 
       createFilterableTable('productionFilters', 'productionTable', sortByFilled(data.production.map(r => ({
         ...r,

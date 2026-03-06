@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Экспорт данных из мастер-таблицы в JSON с исправленной логикой."""
 
+import math
 import pandas as pd
 import json
 from pathlib import Path
@@ -24,6 +25,13 @@ def safe_date(val):
 
 
 def load_and_process():
+    # Синхронизация Производства (план SL = 500)
+    try:
+        from sync_production import sync_production
+        sync_production()
+    except Exception as e:
+        print(f"Предупреждение: sync_production не выполнен: {e}")
+
     # Синхронизация Логистики из Производства
     try:
         from sync_logistics import sync_logistics
@@ -150,7 +158,16 @@ def load_and_process():
     for df in [df_prod, df_paika, df_sborka, df_log]:
         if "Проект" in df.columns:
             all_projects.update(df["Проект"].dropna().astype(str).str.strip().unique())
-    projects = sorted(p for p in all_projects if p and p not in ("nan", "None"))
+    # Исключаем Матплата (уже отражена в пайке), порядок: RT, SR, Профдисплеи, SL, RR, OPS
+    PROJECT_ORDER = ["RT", "SR", "Профдисплеи", "SL", "RR", "Собственный OPS"]
+    exclude = {"Матплата Профдисплеи", "Матплата SR", "Матплата RT"}
+    candidates = [p for p in all_projects if p and p not in ("nan", "None") and p not in exclude and not str(p).startswith("Матплата")]
+    def _order_key(x):
+        try:
+            return PROJECT_ORDER.index(x)
+        except ValueError:
+            return 999
+    projects = sorted(candidates, key=lambda x: (_order_key(x), x))
 
     def sum_by_project_month(data, project_col, month_col, value_col):
         result = {}
@@ -181,33 +198,42 @@ def load_and_process():
     paika_fact = sum_by_project_month(paika, "Проект", "Месяц", "Кол-во (факт)")
     sborka_plan = sum_by_project_month(sborka, "Проект", "Месяц", "Кол-во (план)")
     sborka_fact = sum_by_project_month(sborka, "Проект", "Месяц", "Кол-во (факт)")
-    gotovo_plan = sum_by_project_month(sklad, "Проект", "Месяц готовности", "К отгрузке (шт)")  # К поступлению
-    gotovo_fact = sum_by_project_month(sklad, "Проект", "Месяц готовности", "Готово (шт)")  # Получено фактически
-    k_otgruzke = sum_by_project_month(sklad, "Проект", "Месяц отгрузки", "К отгрузке (шт)")
+    # Поступило на склад: план = Сборка факт, факт = Получено фактически
+    postupleno_plan = sborka_fact  # план из Сборка факт
+    postupleno_fact = sum_by_project_month(sklad, "Проект", "Месяц готовности", "Готово (шт)")
 
-    # Логистика: по проекту и месяцу
-    log_total = {}
-    log_delivered = {}
+    # Произведено факт по проекту (Производство в Китае)
+    prod_fact_by_project = {}
+    for row in production:
+        p = row.get("Проект")
+        if not p or pd.isna(p):
+            continue
+        p = str(p).strip()
+        fact = row.get("Произведено факт")
+        if pd.notna(fact) and isinstance(fact, (int, float)) and fact > 0:
+            prod_fact_by_project[p] = prod_fact_by_project.get(p, 0) + fact
+
+    # Логистика: сумма по проекту (все месяцы) — что уже забрано/в пути
+    log_total_by_project = {}
     for row in logistics:
         p = row.get("Проект")
         if pd.isna(p):
             continue
-        m = row.get("Месяц")
-        if not m or m not in months:
-            continue
+        p = str(p).strip()
         qty = row.get("Кол-во")
-        if pd.isna(qty) or not isinstance(qty, (int, float)):
-            continue
-        key = (str(p).strip() if p else "Unknown", m)
-        log_total[key] = log_total.get(key, 0) + qty
-        if row.get("Статус") == "Доставлено":
-            log_delivered[key] = log_delivered.get(key, 0) + qty
+        if pd.notna(qty) and isinstance(qty, (int, float)):
+            log_total_by_project[p] = log_total_by_project.get(p, 0) + qty
 
-    log_undelivered = {}
-    for p in projects:
-        for m in months:
-            k = (p, m)
-            log_undelivered[k] = log_total.get(k, 0) - log_delivered.get(k, 0)
+    # Забрано из Китая: план = Произведено факт, факт = сколько ещё не забрано
+    zabrat_plan = {p: prod_fact_by_project.get(p, 0) for p in projects}
+    zabrat_fact = {
+        p: max(0, prod_fact_by_project.get(p, 0) - log_total_by_project.get(p, 0))
+        for p in projects
+    }
+
+    # SR — пока ничего не собрано, обнуляем Сборка факт и Поступило
+    sborka_fact_override = {(p, m): (0 if p == "SR" else sborka_fact.get((p, m), 0)) for p in projects for m in months}
+    postupleno_fact_override = {(p, m): (0 if p == "SR" else postupleno_fact.get((p, m), 0)) for p in projects for m in months}
 
     dashboard_by_project = []
     for p in projects:
@@ -218,58 +244,67 @@ def load_and_process():
                 "Пайка план": paika_plan.get((p, m), 0),
                 "Пайка факт": paika_fact.get((p, m), 0),
                 "Сборка план": sborka_plan.get((p, m), 0),
-                "Сборка факт": sborka_fact.get((p, m), 0),
-                "Готово план": gotovo_plan.get((p, m), 0),
-                "Готово факт": gotovo_fact.get((p, m), 0),
-                "К отгрузке": k_otgruzke.get((p, m), 0),
-                "Логистика остаток": log_undelivered.get((p, m), 0),
+                "Сборка факт": sborka_fact_override.get((p, m), 0),
+                "Поступило план": postupleno_plan.get((p, m), 0),
+                "Поступило факт": postupleno_fact_override.get((p, m), 0),
+                "Забрать план": zabrat_plan.get(p, 0),
+                "Забрать факт": zabrat_fact.get(p, 0),
             })
 
-    # Сводка без разбивки по проектам (для обратной совместимости)
+    # Сводка без разбивки по проектам
     paika_plan_all = sum_by_month(paika, "Месяц", "Кол-во (план)")
     paika_fact_all = sum_by_month(paika, "Месяц", "Кол-во (факт)")
     sborka_plan_all = sum_by_month(sborka, "Месяц", "Кол-во (план)")
     sborka_fact_all = sum_by_month(sborka, "Месяц", "Кол-во (факт)")
-    gotovo_plan_all = sum_by_month(sklad, "Месяц готовности", "К отгрузке (шт)")
-    gotovo_fact_all = sum_by_month(sklad, "Месяц готовности", "Готово (шт)")
-    k_otgruzke_all = sum_by_month(sklad, "Месяц отгрузки", "К отгрузке (шт)")
-    log_total_all = {}
-    log_delivered_all = {}
-    for row in logistics:
-        m = row.get("Месяц")
-        if not m or m not in months:
-            continue
-        qty = row.get("Кол-во")
-        if pd.isna(qty) or not isinstance(qty, (int, float)):
-            continue
-        log_total_all[m] = log_total_all.get(m, 0) + qty
-        if row.get("Статус") == "Доставлено":
-            log_delivered_all[m] = log_delivered_all.get(m, 0) + qty
-    log_undelivered_all = {m: log_total_all.get(m, 0) - log_delivered_all.get(m, 0) for m in months}
+    # SR — ничего не собрано, вычитаем из сводки
+    for m in months:
+        sborka_fact_all[m] = max(0, sborka_fact_all.get(m, 0) - sborka_fact.get(("SR", m), 0))
+    postupleno_plan_all = sborka_fact_all  # план = Сборка факт
+    postupleno_fact_all = sum_by_month(sklad, "Месяц готовности", "Готово (шт)")
+    for m in months:
+        postupleno_fact_all[m] = max(0, postupleno_fact_all.get(m, 0) - postupleno_fact.get(("SR", m), 0))
+    prod_fact_total = sum(prod_fact_by_project.values())
+    log_total_all = sum(log_total_by_project.values())
+    zabrat_fact_all = max(0, prod_fact_total - log_total_all)
 
     dashboard = []
     for m in months:
-        dashboard.append(
-            {
-                "Месяц": m,
-                "Пайка план": paika_plan_all.get(m, 0),
-                "Пайка факт": paika_fact_all.get(m, 0),
-                "Сборка план": sborka_plan_all.get(m, 0),
-                "Сборка факт": sborka_fact_all.get(m, 0),
-                "Готово план": gotovo_plan_all.get(m, 0),
-                "Готово факт": gotovo_fact_all.get(m, 0),
-                "К отгрузке": k_otgruzke_all.get(m, 0),
-                "Логистика остаток": log_undelivered_all.get(m, 0),
-            }
-        )
+        dashboard.append({
+            "Месяц": m,
+            "Пайка план": paika_plan_all.get(m, 0),
+            "Пайка факт": paika_fact_all.get(m, 0),
+            "Сборка план": sborka_plan_all.get(m, 0),
+            "Сборка факт": sborka_fact_all.get(m, 0),
+            "Поступило план": postupleno_plan_all.get(m, 0),
+            "Поступило факт": postupleno_fact_all.get(m, 0),
+            "Забрать план": prod_fact_total,
+            "Забрать факт": zabrat_fact_all,
+        })
 
-    # Конвертируем в JSON-совместимый формат
+    # Конвертируем в JSON-совместимый формат (JSON не поддерживает NaN, только null)
+    def is_nan_like(obj):
+        if obj is None:
+            return True
+        try:
+            if pd.isna(obj):
+                return True
+        except (TypeError, ValueError):
+            pass
+        try:
+            if isinstance(obj, float) and math.isnan(obj):
+                return True
+            if hasattr(obj, "__float__") and math.isnan(float(obj)):
+                return True
+        except (TypeError, ValueError):
+            pass
+        return False
+
     def to_json_serializable(obj):
         if isinstance(obj, dict):
             return {k: to_json_serializable(v) for k, v in obj.items()}
         if isinstance(obj, list):
             return [to_json_serializable(v) for v in obj]
-        if pd.isna(obj):
+        if is_nan_like(obj):
             return None
         if hasattr(obj, "isoformat"):
             return obj.isoformat()[:10]
@@ -287,8 +322,27 @@ def load_and_process():
         "oplaty": to_json_serializable(oplaty),
     }
 
+    def json_default(o):
+        try:
+            if isinstance(o, float) and math.isnan(o):
+                return None
+            if math.isnan(o):
+                return None
+        except (TypeError, ValueError):
+            pass
+        raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        json.dump(data, f, ensure_ascii=False, indent=2, default=json_default)
+
+    # На случай если какой-то NaN прошёл — заменяем на null (JSON не допускает NaN)
+    with open(OUTPUT_FILE, "r", encoding="utf-8") as f:
+        content = f.read()
+    if "NaN" in content:
+        for old, new in [(": NaN", ": null"), (", NaN", ", null")]:
+            content = content.replace(old, new)
+        with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+            f.write(content)
 
     print(f"Данные экспортированы в {OUTPUT_FILE}")
     return data
