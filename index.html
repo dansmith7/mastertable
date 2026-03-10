@@ -195,27 +195,227 @@
     }
     .filter-reset:hover { border-color: var(--text-muted); color: var(--text); }
     .table-wrapper { margin-top: 0.5rem; }
-    .expand-btn {
-      width: 24px; height: 24px;
-      background: var(--border);
-      border: none;
-      border-radius: 4px;
-      color: var(--text);
-      cursor: pointer;
-      display: inline-flex;
+
+    /* Splash screen */
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
-      transition: all 0.2s;
+      z-index: 1000;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
     }
-    .expand-btn:hover { background: var(--accent); color: var(--bg); }
-    .expand-btn.expanded { transform: rotate(90deg); }
-    .project-row { font-weight: 600; background: rgba(34, 197, 94, 0.08); }
-    .subproject-row { background: rgba(34, 197, 94, 0.08); }
-    .subproject-row td:first-child { padding-left: 2.5rem; border-left: 3px solid rgba(34, 197, 94, 0.4); }
+    #splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    /* Анимация появления splash при загрузке */
+    #splash .logo {
+      width: 180px; height: auto; margin-bottom: 2rem;
+      opacity: 0;
+      transform: translateY(24px) scale(0.95);
+      animation: splashFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+    }
+    #splash .title {
+      font-size: 1.75rem; font-weight: 700; color: var(--text); margin-bottom: 0.25rem; letter-spacing: 0.02em;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: splashFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+    }
+    #splash .subtitle {
+      font-size: 1rem; color: var(--text-muted); margin-bottom: 2.5rem;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: splashFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+    }
+    #splash .password-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: splashFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.6s forwards;
+    }
+    @keyframes splashFadeUp {
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #splash .password-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    #splash input[type="password"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.75rem 1.25rem;
+      border-radius: 10px;
+      font-size: 1rem;
+      width: 220px;
+      text-align: center;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #splash input[type="password"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+    }
+    #splash .pwd-error { font-size: 0.85rem; color: var(--danger); min-height: 1.25rem; }
+    #splash .splash-loader { font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+    /* Main app — скрыт до разблокировки */
+    #mainApp {
+      opacity: 0;
+      transform: scale(0.98) translateY(8px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    #mainApp.unlocked {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+    /* Staggered fly-in для вкладок */
+    #mainApp .tab {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    #mainApp.unlocked .tab {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #mainApp.unlocked .tab:nth-child(1) { transition-delay: 0.05s; }
+    #mainApp.unlocked .tab:nth-child(2) { transition-delay: 0.1s; }
+    #mainApp.unlocked .tab:nth-child(3) { transition-delay: 0.15s; }
+    #mainApp.unlocked .tab:nth-child(4) { transition-delay: 0.2s; }
+    #mainApp.unlocked .tab:nth-child(5) { transition-delay: 0.25s; }
+    #mainApp.unlocked .tab:nth-child(6) { transition-delay: 0.3s; }
+    #mainApp.unlocked .tab:nth-child(7) { transition-delay: 0.35s; }
+    #mainApp.unlocked .tab:nth-child(8) { transition-delay: 0.4s; }
+    #mainApp.unlocked .tab:nth-child(9) { transition-delay: 0.45s; }
+    /* Карточки дашборда */
+    #mainApp .card {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    #mainApp.unlocked .card { opacity: 1; transform: translateY(0); }
+    #mainApp.unlocked .card:nth-child(1) { transition-delay: 0.2s; }
+    #mainApp.unlocked .card:nth-child(2) { transition-delay: 0.25s; }
+    #mainApp.unlocked .card:nth-child(3) { transition-delay: 0.3s; }
+    #mainApp.unlocked .card:nth-child(4) { transition-delay: 0.35s; }
+    #mainApp.unlocked .card:nth-child(5) { transition-delay: 0.4s; }
+    #mainApp.unlocked .card:nth-child(6) { transition-delay: 0.45s; }
+    /* Прогресс-бары — анимация заполнения (с задержкой после появления карточек) */
+    #mainApp .chart-fill {
+      width: 0 !important;
+      transition: width 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #mainApp.unlocked .chart-fill {
+      width: var(--fill-pct, 0) !important;
+    }
+    #mainApp.unlocked .chart-row:nth-child(1) .chart-fill { transition-delay: 0.55s; }
+    #mainApp.unlocked .chart-row:nth-child(2) .chart-fill { transition-delay: 0.65s; }
+    #mainApp.unlocked .chart-row:nth-child(3) .chart-fill { transition-delay: 0.75s; }
+    #mainApp.unlocked .chart-row:nth-child(4) .chart-fill { transition-delay: 0.85s; }
+    /* Заголовок и таблица сводки */
+    #mainApp .container > h1 {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease 0.1s, transform 0.4s ease 0.1s;
+    }
+    #mainApp.unlocked .container > h1 { opacity: 1; transform: translateY(0); }
+    #mainApp #dashboardTable {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.5s ease 0.5s, transform 0.5s ease 0.5s;
+    }
+    #mainApp.unlocked #dashboardTable { opacity: 1; transform: translateY(0); }
+
+    /* Анимация при переключении вкладок */
+    .panel-entering .filter-bar,
+    .panel-entering .table-wrapper,
+    .panel-entering #dashboardProjects,
+    .panel-entering #dashboardTable,
+    .panel-entering .month-select,
+    .panel-entering #dataLoader,
+    .panel-entering h3 {
+      opacity: 0;
+      transform: translateY(12px);
+      animation: contentFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .panel-entering .filter-bar { animation-delay: 0.02s; }
+    .panel-entering .table-wrapper { animation-delay: 0.08s; }
+    .panel-entering #dashboardProjects { animation-delay: 0.05s; }
+    .panel-entering #dashboardTable { animation-delay: 0.15s; }
+    .panel-entering .month-select { animation-delay: 0.02s; }
+    .panel-entering h3 { animation-delay: 0.1s; }
+    .panel-entering .card {
+      opacity: 0;
+      transform: translateY(12px);
+      animation: contentFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .panel-entering .card:nth-child(1) { animation-delay: 0.08s; }
+    .panel-entering .card:nth-child(2) { animation-delay: 0.12s; }
+    .panel-entering .card:nth-child(3) { animation-delay: 0.16s; }
+    .panel-entering .card:nth-child(4) { animation-delay: 0.2s; }
+    .panel-entering .card:nth-child(5) { animation-delay: 0.24s; }
+    .panel-entering .card:nth-child(6) { animation-delay: 0.28s; }
+    .panel-entering .card:nth-child(n+7) { animation-delay: 0.32s; }
+    @keyframes contentFadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Анимация строк таблицы при смене фильтров и переключении */
+    .table-animate tbody tr {
+      opacity: 0;
+      animation: rowFadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .table-animate tbody tr:nth-child(1) { animation-delay: 0.03s; }
+    .table-animate tbody tr:nth-child(2) { animation-delay: 0.05s; }
+    .table-animate tbody tr:nth-child(3) { animation-delay: 0.07s; }
+    .table-animate tbody tr:nth-child(4) { animation-delay: 0.09s; }
+    .table-animate tbody tr:nth-child(5) { animation-delay: 0.11s; }
+    .table-animate tbody tr:nth-child(6) { animation-delay: 0.13s; }
+    .table-animate tbody tr:nth-child(7) { animation-delay: 0.15s; }
+    .table-animate tbody tr:nth-child(8) { animation-delay: 0.17s; }
+    .table-animate tbody tr:nth-child(9) { animation-delay: 0.19s; }
+    .table-animate tbody tr:nth-child(10) { animation-delay: 0.21s; }
+    .table-animate tbody tr:nth-child(n+11) { animation-delay: 0.23s; }
+    @keyframes rowFadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Прогресс-бары при переключении на дашборд */
+    .panel-entering .chart-fill {
+      width: 0 !important;
+      animation: fillBarEnter 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .panel-entering .chart-row:nth-child(1) .chart-fill { animation-delay: 0.4s; }
+    .panel-entering .chart-row:nth-child(2) .chart-fill { animation-delay: 0.5s; }
+    .panel-entering .chart-row:nth-child(3) .chart-fill { animation-delay: 0.6s; }
+    .panel-entering .chart-row:nth-child(4) .chart-fill { animation-delay: 0.7s; }
+    @keyframes fillBarEnter {
+      to { width: var(--fill-pct, 0) !important; }
+    }
   </style>
 </head>
 <body>
+  <div id="splash">
+    <img src="geckotouch-logo.png" alt="GeckoTouch" class="logo">
+    <h1 class="title">Мастер-таблица</h1>
+    <p class="subtitle">Производство</p>
+    <div class="password-wrap">
+      <input type="password" id="splashPassword" placeholder="Пароль" autocomplete="off">
+      <p class="pwd-error" id="pwdError"></p>
+      <p class="splash-loader" id="splashLoader"></p>
+    </div>
+  </div>
+
+  <div id="mainApp">
   <div class="container">
     <h1>Мастер-таблица — Производство</h1>
     <div class="tabs">
@@ -227,9 +427,12 @@
       <button class="tab" data-panel="sborka">Сборка</button>
       <button class="tab" data-panel="sklad">Поступление на склад</button>
       <button class="tab" data-panel="oplaty">Оплаты</button>
+      <button type="button" id="refreshDataBtn" class="tab" style="margin-left: auto; background: var(--surface-hover);">Обновить данные из Excel</button>
     </div>
+    <p id="globalLoader" style="color: var(--text-muted); margin: 0 0 1rem;"></p>
 
     <div id="dashboard" class="panel active">
+      <p id="dataLoader" style="color: var(--text-muted); margin-bottom: 1rem;"></p>
       <select class="month-select" id="monthSelect"></select>
       <div style="display: flex; gap: 1.5rem; margin-bottom: 1rem; font-size: 0.8rem; color: var(--text-muted);">
         <span><span style="display: inline-block; width: 12px; height: 12px; background: var(--accent); border-radius: 2px; vertical-align: middle;"></span> Факт / План</span>
@@ -282,35 +485,104 @@
       <div class="table-wrapper"><table id="oplatyTable"></table></div>
     </div>
   </div>
+  </div>
 
   <script>
     let data = null;
 
+    function showError(msg, isFile) {
+      const hint = isFile ? 'Нельзя открывать файл напрямую. Запустите локальный сервер:' : '';
+      document.body.innerHTML = `
+        <div class="container" style="padding: 3rem;">
+          <h1 style="color: var(--danger);">Не удалось загрузить данные</h1>
+          <p style="margin: 1rem 0; color: var(--text-muted);">${hint || msg}</p>
+          <p style="margin: 1rem 0;">Запустите в терминале:</p>
+          <pre style="background: var(--surface); padding: 1rem; border-radius: 8px; overflow-x: auto;">cd "/Users/danil/Desktop/Мастер таблица"
+# Вариант 1 — одной командой (macOS/Linux):
+./run.sh
+
+# Вариант 2 — вручную:
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\\Scripts\\activate
+pip install -r requirements.txt
+python3 server.py</pre>
+          <p style="margin: 1rem 0;">Затем откройте в браузере: <a href="http://127.0.0.1:8888" style="color: var(--accent);">http://127.0.0.1:8888</a></p>
+        </div>
+      `;
+    }
+
+    const loadedTabs = {}; // какие вкладки уже подгружены
+    let panelEnteringTimeout = null;
+
+    const PASSWORD = '123123';
+
     async function loadData() {
+      if (location.protocol === 'file:') {
+        showError('Откройте страницу через локальный сервер, а не двойным кликом по файлу.', true);
+        return false;
+      }
+      const loader = document.getElementById('globalLoader') || document.getElementById('dataLoader') || document.getElementById('splashLoader');
+      if (loader) loader.textContent = 'Загрузка дашборда…';
       try {
-        const res = await fetch('data.json?t=' + Date.now());
-        if (!res.ok) throw new Error('Ошибка загрузки: ' + res.status);
-        data = await res.json();
-        if (!data || (!data.dashboard && !data.production)) {
-          throw new Error('Файл data.json пуст или повреждён. Запустите: python3 export_data.py');
+        const res = await fetch('/api/dashboard?t=' + Date.now());
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || 'Ошибка загрузки дашборда. Проверьте, что запущен server.py и Excel-файл на месте.');
         }
+        const dash = await res.json();
+        data = {
+          dashboard: dash.dashboard || [],
+          dashboard_by_project: dash.dashboard_by_project || [],
+          production: [], zakup: [], logistics: [], paika: [], sborka: [], sklad: [], oplaty: [],
+        };
+        if (!data) throw new Error('Ошибка ответа сервера.');
+        if (loader) loader.textContent = '';
         init();
+        return true;
       } catch (e) {
         console.error(e);
-        const isFile = location.protocol === 'file:';
-        const hint = isFile ? 'Нельзя открывать файл напрямую. Запустите локальный сервер:' : '';
-        document.body.innerHTML = `
-          <div class="container" style="padding: 3rem;">
-            <h1 style="color: var(--danger);">Не удалось загрузить данные</h1>
-            <p style="margin: 1rem 0; color: var(--text-muted);">${hint || e.message}</p>
-            <p style="margin: 1rem 0;">Запустите в терминале:</p>
-            <pre style="background: var(--surface); padding: 1rem; border-radius: 8px; overflow-x: auto;">cd "/Users/danil/Desktop/Мастер таблица"
-python3 export_data.py
-python3 -m http.server 4000</pre>
-            <p style="margin: 1rem 0;">Затем откройте в браузере: <a href="http://localhost:4000" style="color: var(--accent);">http://localhost:4000</a></p>
-          </div>
-        `;
+        if (loader) loader.textContent = '';
+        showError(e.message, false);
+        return false;
       }
+    }
+
+    async function unlockApp() {
+      const pwd = document.getElementById('splashPassword');
+      const err = document.getElementById('pwdError');
+      const splashLoader = document.getElementById('splashLoader');
+      err.textContent = '';
+      if (pwd.value !== PASSWORD) {
+        err.textContent = 'Неверный пароль';
+        pwd.select();
+        return;
+      }
+      splashLoader.textContent = 'Загрузка…';
+      const ok = await loadData();
+      if (!ok) return;
+      document.getElementById('splash').classList.add('hidden');
+      splashLoader.textContent = '';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          document.getElementById('mainApp').classList.add('unlocked');
+        });
+      });
+    }
+
+    async function loadTabIfNeeded(tabName) {
+      if (tabName === 'dashboard' || loadedTabs[tabName]) return;
+      const url = '/api/' + tabName + '?t=' + Date.now();
+      try {
+        const res = await fetch(url);
+        const body = await res.json();
+        data[tabName] = res.ok && Array.isArray(body) ? body : [];
+        if (!res.ok && body && body.error) console.warn('Вкладка "' + tabName + '":', body.error);
+      } catch (e) {
+        console.warn('Ошибка загрузки вкладки "' + tabName + '"', e);
+        data[tabName] = [];
+      }
+      loadedTabs[tabName] = true;
+      renderTab(tabName);
     }
 
     function fmtNum(v) {
@@ -352,108 +624,25 @@ python3 -m http.server 4000</pre>
       const firstRow = rows.find(r => r && typeof r === 'object');
       const headers = columns || (firstRow ? Object.keys(firstRow).filter(k => k) : []);
       const numCols = new Set(numericColumns || []);
-      const hasSubprojects = headers.includes('Подпроект') && rows.some(r => r.Подпроект != null && String(r.Подпроект).trim());
-      const displayHeaders = headers.filter(h => h !== 'Подпроект');
 
       let html = '<thead><tr>';
-      if (hasSubprojects) html += '<th style="width:36px"></th>';
-      displayHeaders.forEach(h => { html += `<th class="${numCols.has(h) ? 'num' : ''}">${h}</th>`; });
+      headers.forEach(h => { html += `<th class="${numCols.has(h) ? 'num' : ''}">${h}</th>`; });
       html += '</tr></thead><tbody>';
 
-      if (hasSubprojects) {
-        const byProject = {};
-        rows.forEach(row => {
-          const p = row.Проект != null ? String(row.Проект).trim() : '';
-          if (!byProject[p]) byProject[p] = [];
-          byProject[p].push(row);
+      rows.forEach(row => {
+        html += '<tr>';
+        headers.forEach(h => {
+          const val = row[h];
+          const isNum = numCols.has(h) || (typeof val === 'number' && !isNaN(val));
+          const display = typeof val === 'string' && val.startsWith('<') ? val : cellVal(val);
+          html += `<td class="${isNum ? 'num' : ''}">${display}</td>`;
         });
-        Object.entries(byProject).forEach(([proj, projRows]) => {
-          const withSub = projRows.filter(r => r.Подпроект != null && String(r.Подпроект).trim());
-          if (withSub.length > 0) {
-            const sumRow = {};
-            const summableCols = new Set(['Произведено план', 'Произведено факт', 'Кол-во (план)', 'Кол-во (факт)', 'Кол-во', 'Готово (шт)', 'К отгрузке (шт)', 'К поступлению', 'Получено фактически', 'Сумма (план)', 'Сумма (факт)', 'Остаток к оплате']);
-            const projectRow = projRows.find(r => !r.Подпроект || !String(r.Подпроект).trim());
-            displayHeaders.forEach(h => {
-              if (numCols.has(h) && summableCols.has(h)) {
-                sumRow[h] = projRows.reduce((s, r) => s + (Number(r[h]) || 0), 0);
-              } else if (numCols.has(h) && h === 'Стоимость' && projectRow != null && (projectRow[h] != null && projectRow[h] !== '')) {
-                sumRow[h] = projectRow[h];
-              } else if (h === 'Стоимость сборки' || (h === 'Стоимость' && projRows.some(r => r[h] != null) && new Set(projRows.map(r => r[h]).filter(v => v != null)).size > 1)) {
-                sumRow[h] = '—';
-              } else if (numCols.has(h)) {
-                const first = projRows[0][h];
-                sumRow[h] = first != null ? first : '—';
-              } else if (h === 'Проект') {
-                sumRow[h] = proj || '—';
-              } else if (h === 'Компонент' || h === 'Тип (Платформа/Матплата)') {
-                const uniq = [...new Set(projRows.map(r => r[h]).filter(Boolean))];
-                sumRow[h] = uniq.length > 1 ? '—' : (uniq[0] || '—');
-              } else {
-                const first = projRows[0][h];
-                sumRow[h] = first != null && first !== '' ? first : '—';
-              }
-            });
-            const rowId = 'proj-' + proj.replace(/\s/g, '_');
-            html += `<tr class="project-row" data-proj="${rowId}">`;
-            html += `<td><button class="expand-btn" data-toggle="${rowId}" aria-label="Развернуть">▶</button></td>`;
-            displayHeaders.forEach(h => {
-              const val = h === 'Проект' ? proj : sumRow[h];
-              const isNum = numCols.has(h);
-              const display = typeof val === 'string' && val.startsWith('<') ? val : cellVal(val);
-              html += `<td class="${isNum ? 'num' : ''}">${display}</td>`;
-            });
-            html += '</tr>';
-            projRows.forEach(subRow => {
-              const subName = subRow.Подпроект != null ? String(subRow.Подпроект).trim() : '';
-              if (!subName) return;
-              html += `<tr class="subproject-row" data-parent="${rowId}" style="display:none">`;
-              html += '<td></td>';
-              displayHeaders.forEach(h => {
-                const val = h === 'Проект' ? subName : subRow[h];
-                const isNum = numCols.has(h);
-                const display = typeof val === 'string' && val.startsWith('<') ? val : cellVal(val);
-                html += `<td class="${isNum ? 'num' : ''}">${display}</td>`;
-              });
-              html += '</tr>';
-            });
-          } else {
-            projRows.forEach(row => {
-              html += '<tr><td></td>';
-              displayHeaders.forEach(h => {
-                const val = row[h];
-                const isNum = numCols.has(h) || (typeof val === 'number' && !isNaN(val));
-                const display = typeof val === 'string' && val.startsWith('<') ? val : cellVal(val);
-                html += `<td class="${isNum ? 'num' : ''}">${display}</td>`;
-              });
-              html += '</tr>';
-            });
-          }
-        });
-      } else {
-        rows.forEach(row => {
-          html += '<tr>';
-          headers.forEach(h => {
-            const val = row[h];
-            const isNum = numCols.has(h) || (typeof val === 'number' && !isNaN(val));
-            const display = typeof val === 'string' && val.startsWith('<') ? val : cellVal(val);
-            html += `<td class="${isNum ? 'num' : ''}">${display}</td>`;
-          });
-          html += '</tr>';
-        });
-      }
+        html += '</tr>';
+      });
       html += '</tbody>';
       container.innerHTML = html;
-
-      if (hasSubprojects) {
-        container.querySelectorAll('.expand-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const id = btn.dataset.toggle;
-            const subRows = container.querySelectorAll(`tr[data-parent="${id}"]`);
-            const isExp = btn.classList.toggle('expanded');
-            subRows.forEach(r => { r.style.display = isExp ? '' : 'none'; });
-          });
-        });
-      }
+      container.classList.remove('table-animate');
+      requestAnimationFrame(() => container.classList.add('table-animate'));
     }
 
     function getDisplayVal(row, col) {
@@ -556,13 +745,130 @@ python3 -m http.server 4000</pre>
       return 'status-other';
     }
 
+    function renderProduction() {
+      createFilterableTable('productionFilters', 'productionTable', sortByFilled((data.production || []).map(r => ({
+        ...r,
+        'Стоимость': fmtDollar(r['Стоимость'])
+      }))), null, ['Стоимость', 'Произведено план', 'Произведено факт']);
+    }
+
+    function renderZakup() {
+      const zakupRows = (data.zakup || []).map(r => ({
+        ...r,
+        'Стоимость': fmtMoney(r['Стоимость'])
+      }));
+      const zakupCols = ['Проект', 'Компонент', 'Стоимость', 'Кол-во (план)', 'Кол-во (факт)', 'Комментарий'];
+      createFilterableTable('zakupFilters', 'zakupTable', sortByFilled(zakupRows), zakupCols, ['Стоимость', 'Кол-во (план)', 'Кол-во (факт)']);
+    }
+
+    function renderLogistics() {
+      const logRows = (data.logistics || []).map(r => ({
+        ...r,
+        'Плановая дата прихода в РФ': fmtDate(r['Плановая дата прихода в РФ']),
+        'Статус': r.Статус ? `<span class="status ${statusClass(r.Статус)}">${r.Статус}</span>` : '—'
+      }));
+      const logCols = ['Проект', 'Подпроект', 'Тип (Платформа/Матплата)', 'Кол-во', 'Статус', 'Локация', 'Плановая дата прихода в РФ', 'Комментарий'];
+      createFilterableTable('logisticsFilters', 'logisticsTable', sortByFilled(logRows), logCols, ['Кол-во']);
+    }
+
+    function renderPaika() {
+      const paikaCols = ['Проект', 'Дата пайки', 'Кол-во (план)', 'Кол-во (факт)'];
+      createFilterableTable('paikaFilters', 'paikaTable',
+        sortByFilled((data.paika || []).map(r => ({ ...r, 'Дата пайки': fmtDate(r['Дата пайки']) }))),
+        paikaCols,
+        ['Кол-во (план)', 'Кол-во (факт)']
+      );
+    }
+
+    function renderSborka() {
+      const sborkaRows = (data.sborka || []).map(r => {
+        const {Месяц, ...rest} = r;
+        return {
+          ...rest,
+          'Дата сборки': fmtDate(r['Дата сборки']),
+          'Стоимость сборки': fmtMoney(r['Стоимость сборки'])
+        };
+      });
+      createFilterableTable('sborkaFilters', 'sborkaTable', sortByFilled(sborkaRows), null, ['Кол-во (план)', 'Кол-во (факт)', 'Стоимость сборки']);
+    }
+
+    function renderSklad() {
+      const skladFiltered = (data.sklad || []).filter(r => r.Проект || r['К поступлению'] != null || r['Получено фактически'] != null);
+      const skladRows = skladFiltered.map(r => ({
+        Проект: r.Проект,
+        Подпроект: r.Подпроект,
+        'Дата поступления': fmtDate(r['Дата поступления']),
+        'К поступлению': r['К поступлению'],
+        'Получено фактически': r['Получено фактически']
+      }));
+      const skladCols = ['Проект', 'Подпроект', 'Дата поступления', 'К поступлению', 'Получено фактически'];
+      createFilterableTable('skladFilters', 'skladTable', sortByFilled(skladRows), skladCols, ['К поступлению', 'Получено фактически']);
+    }
+
+    function renderOplaty() {
+      createFilterableTable('oplatyFilters', 'oplatyTable', sortByFilled((data.oplaty || []).map(r => ({
+        ...r,
+        'Дата платежа': fmtDate(r['Дата платежа']),
+        'Сумма (план)': fmtMoney(r['Сумма (план)']),
+        'Сумма (факт)': fmtMoney(r['Сумма (факт)']),
+        'Остаток к оплате': fmtMoney(r['Остаток к оплате'])
+      }))), null, ['Сумма (план)', 'Сумма (факт)', 'Остаток к оплате']);
+    }
+
+    function renderTab(tabName) {
+      switch (tabName) {
+        case 'production': return renderProduction();
+        case 'zakup': return renderZakup();
+        case 'logistics': return renderLogistics();
+        case 'paika': return renderPaika();
+        case 'sborka': return renderSborka();
+        case 'sklad': return renderSklad();
+        case 'oplaty': return renderOplaty();
+        default: return;
+      }
+    }
+
     function init() {
+      data.dashboard = data.dashboard || [];
+      data.dashboard_by_project = data.dashboard_by_project || [];
+      data.production = data.production || [];
+      data.zakup = data.zakup || [];
+      data.logistics = data.logistics || [];
+      data.paika = data.paika || [];
+      data.sborka = data.sborka || [];
+      data.sklad = data.sklad || [];
+      data.oplaty = data.oplaty || [];
+
       document.querySelectorAll('.tab').forEach(t => {
-        t.onclick = () => {
+        t.onclick = async () => {
           document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-          document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+          document.querySelectorAll('.panel').forEach(x => {
+            x.classList.remove('active');
+            x.classList.remove('panel-entering');
+          });
           t.classList.add('active');
-          document.getElementById(t.dataset.panel).classList.add('active');
+          const panel = t.dataset.panel;
+          const panelEl = document.getElementById(panel);
+          panelEl.classList.add('active');
+
+          if (panelEnteringTimeout) clearTimeout(panelEnteringTimeout);
+          panelEl.classList.add('panel-entering');
+          panelEnteringTimeout = setTimeout(() => {
+            panelEl.classList.remove('panel-entering');
+            panelEnteringTimeout = null;
+          }, 600);
+
+          if (panel && panel !== 'dashboard' && !loadedTabs[panel]) {
+            const loader = document.getElementById('globalLoader') || document.getElementById('dataLoader');
+            if (loader) loader.textContent = 'Загрузка…';
+            try {
+              await loadTabIfNeeded(panel);
+            } finally {
+              if (loader) loader.textContent = '';
+            }
+          } else if (panel && panel !== 'dashboard') {
+            renderTab(panel);
+          }
         };
       });
 
@@ -583,7 +889,7 @@ python3 -m http.server 4000</pre>
         const cls = fillClass || 'single';
         return `
           <div class="chart-bar">
-            <div class="chart-fill ${cls}" style="width:${pct}%"></div>
+            <div class="chart-fill ${cls}" style="--fill-pct: ${pct}%"></div>
           </div>
         `;
       }
@@ -594,7 +900,7 @@ python3 -m http.server 4000</pre>
         const pct = scale ? Math.min(100, (f / scale) * 100) : 0;
         return `
           <div class="chart-bar">
-            <div class="chart-fill single" style="width:${pct}%"></div>
+            <div class="chart-fill single" style="--fill-pct: ${pct}%"></div>
           </div>
         `;
       }
@@ -680,59 +986,77 @@ python3 -m http.server 4000</pre>
         </tr>
       `}).join('');
 
-      createFilterableTable('productionFilters', 'productionTable', sortByFilled(data.production.map(r => ({
-        ...r,
-        'Стоимость': fmtDollar(r['Стоимость'])
-      }))), null, ['Стоимость', 'Произведено план', 'Произведено факт']);
-      const zakupRows = data.zakup.map(r => ({
-        ...r,
-        'Стоимость': fmtMoney(r['Стоимость'])
-      }));
-      const zakupCols = ['Проект', 'Подпроект', 'Компонент', 'Стоимость', 'Кол-во (план)', 'Кол-во (факт)', 'Комментарий'];
-      createFilterableTable('zakupFilters', 'zakupTable', sortByFilled(zakupRows), zakupCols, ['Стоимость', 'Кол-во (план)', 'Кол-во (факт)']);
+      function refreshDashboardView() {
+        const months = data.dashboard.map(d => d.Месяц);
+        sel.innerHTML = '';
+        months.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = m;
+          sel.appendChild(opt);
+        });
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        sel.value = months.includes(currentMonth) ? currentMonth : (months[0] || '');
+        updateDashboard();
+        dashTbody.innerHTML = data.dashboard.map(row => {
+          const postuplenoPlan = row['Поступило план'] ?? row['Готово план'];
+          const postuplenoFact = row['Поступило факт'] ?? row['Готово факт'];
+          const zabratPlan = row['Забрать план'] ?? row['Логистика план'];
+          const zabratFact = row['Забрать факт'] ?? row['Логистика остаток'];
+          return `<tr><td>${row.Месяц}</td><td class="num">${fmtNum(row['Пайка план'])}</td><td class="num">${fmtNum(row['Пайка факт'])}</td><td class="num">${fmtNum(row['Сборка план'])}</td><td class="num">${fmtNum(row['Сборка факт'])}</td><td class="num">${fmtNum(postuplenoPlan)}</td><td class="num">${fmtNum(postuplenoFact)}</td><td class="num">${fmtNum(zabratFact)} / ${fmtNum(zabratPlan)}</td></tr>`;
+        }).join('');
+      }
 
-      const logRows = data.logistics.map(r => ({
-        ...r,
-        'Плановая дата прихода в РФ': fmtDate(r['Плановая дата прихода в РФ']),
-        'Статус': r.Статус ? `<span class="status ${statusClass(r.Статус)}">${r.Статус}</span>` : '—'
-      }));
-      const logCols = ['Проект', 'Подпроект', 'Тип (Платформа/Матплата)', 'Кол-во', 'Статус', 'Локация', 'Плановая дата прихода в РФ', 'Комментарий'];
-      createFilterableTable('logisticsFilters', 'logisticsTable', sortByFilled(logRows), logCols, ['Кол-во']);
-
-      const paikaCols = ['Проект', 'Дата пайки', 'Кол-во (план)', 'Кол-во (факт)'];
-      createFilterableTable('paikaFilters', 'paikaTable', sortByFilled(data.paika.map(r => ({ ...r, 'Дата пайки': fmtDate(r['Дата пайки']) }))), paikaCols, ['Кол-во (план)', 'Кол-во (факт)']);
-
-      const sborkaRows = data.sborka.map(r => {
-        const {Месяц, ...rest} = r;
-        return {
-          ...rest,
-          'Дата сборки': fmtDate(r['Дата сборки']),
-          'Стоимость сборки': fmtMoney(r['Стоимость сборки'])
-        };
-      });
-      createFilterableTable('sborkaFilters', 'sborkaTable', sortByFilled(sborkaRows), null, ['Кол-во (план)', 'Кол-во (факт)', 'Стоимость сборки']);
-
-      const skladFiltered = data.sklad.filter(r => r.Проект || r['К поступлению'] != null || r['Получено фактически'] != null);
-      const skladRows = skladFiltered.map(r => ({
-        Проект: r.Проект,
-        Подпроект: r.Подпроект,
-        'Дата поступления': fmtDate(r['Дата поступления']),
-        'К поступлению': r['К поступлению'],
-        'Получено фактически': r['Получено фактически']
-      }));
-      const skladCols = ['Проект', 'Подпроект', 'Дата поступления', 'К поступлению', 'Получено фактически'];
-      createFilterableTable('skladFilters', 'skladTable', sortByFilled(skladRows), skladCols, ['К поступлению', 'Получено фактически']);
-
-      createFilterableTable('oplatyFilters', 'oplatyTable', sortByFilled(data.oplaty.map(r => ({
-        ...r,
-        'Дата платежа': fmtDate(r['Дата платежа']),
-        'Сумма (план)': fmtMoney(r['Сумма (план)']),
-        'Сумма (факт)': fmtMoney(r['Сумма (факт)']),
-        'Остаток к оплате': fmtMoney(r['Остаток к оплате'])
-      }))), null, ['Сумма (план)', 'Сумма (факт)', 'Остаток к оплате']);
+      document.getElementById('refreshDataBtn').onclick = async function() {
+        const loader = document.getElementById('globalLoader');
+        if (loader) loader.textContent = 'Синхронизация с Excel…';
+        try {
+          const urls = ['/api/dashboard', '/api/production', '/api/zakup', '/api/logistics', '/api/paika', '/api/sborka', '/api/sklad', '/api/oplaty'];
+          const q = '?t=' + Date.now();
+          const responses = await Promise.all(urls.map(u => fetch(u + q)));
+          const jsons = await Promise.all(responses.map(r => r.json()));
+          data.dashboard = jsons[0].dashboard || [];
+          data.dashboard_by_project = jsons[0].dashboard_by_project || [];
+          ['production', 'zakup', 'logistics', 'paika', 'sborka', 'sklad', 'oplaty'].forEach((name, i) => {
+            data[name] = Array.isArray(jsons[i + 1]) ? jsons[i + 1] : [];
+            loadedTabs[name] = true;
+          });
+          const activePanel = document.querySelector('.panel.active');
+          if (activePanel && activePanel.id === 'dashboard') refreshDashboardView();
+          else if (activePanel && activePanel.id) renderTab(activePanel.id);
+          if (loader) loader.textContent = 'Данные обновлены из Excel.';
+          setTimeout(function() { if (loader) loader.textContent = ''; }, 2500);
+        } catch (e) {
+          if (loader) loader.textContent = 'Ошибка загрузки. Обновите страницу (F5).';
+          console.error(e);
+        }
+      };
     }
 
-    loadData();
+    // Предзагрузка данных всех вкладок, чтобы Пайка/Сборка и др. сразу показывали таблицы
+    (async function preloadTabs() {
+      const tabs = ['production', 'zakup', 'logistics', 'paika', 'sborka', 'sklad', 'oplaty'];
+      for (const name of tabs) {
+        try {
+          const res = await fetch('/api/' + name + '?t=' + Date.now());
+          const body = await res.json();
+          data[name] = res.ok && Array.isArray(body) ? body : [];
+          loadedTabs[name] = true;
+        } catch (e) {
+          data[name] = [];
+          loadedTabs[name] = true;
+        }
+      }
+      const activePanel = document.querySelector('.panel.active');
+      if (activePanel && activePanel.id && activePanel.id !== 'dashboard') {
+        renderTab(activePanel.id);
+      }
+    })();
+
+    document.getElementById('splashPassword').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') unlockApp();
+    });
+    document.getElementById('splashPassword').focus();
   </script>
 </body>
 </html>
