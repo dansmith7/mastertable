@@ -132,7 +132,7 @@
       padding: 0.5rem 1rem;
       border-radius: 8px;
       font-size: 0.9rem;
-      margin-bottom: 1.5rem;
+      margin-bottom: 0;
       cursor: pointer;
     }
     .status { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; }
@@ -195,6 +195,46 @@
     }
     .filter-reset:hover { border-color: var(--text-muted); color: var(--text); }
     .table-wrapper { margin-top: 0.5rem; }
+
+    /* Дашборд гендиректора */
+    .dash-period { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .dash-period .period-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .btn-current-month { padding: 0.4rem 0.75rem; font-size: 0.8rem; background: var(--surface-hover); border: 1px solid var(--border); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+    .btn-current-month:hover { border-color: var(--accent); color: var(--accent); }
+    .dash-section-title { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--text); }
+    .dash-kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .dash-kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+    .dash-kpi-card .label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+    .dash-kpi-card .value { font-size: 1.5rem; font-weight: 700; }
+    .dash-kpi-card .pct { font-size: 0.8rem; margin-top: 0.25rem; }
+    .dash-kpi-card.ok .value, .dash-kpi-card.ok .pct { color: var(--accent); }
+    .dash-kpi-card.warn .value, .dash-kpi-card.warn .pct { color: var(--warning); }
+    .dash-kpi-card.bad .value, .dash-kpi-card.bad .pct { color: var(--danger); }
+    .dash-col-charts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-bottom: 2rem; }
+    @media (max-width: 900px) { .dash-col-charts { grid-template-columns: 1fr; } }
+    .dash-col-chart { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+    .dash-col-chart .title { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem; text-align: center; }
+    .dash-col-chart .bars { display: flex; flex-direction: column; gap: 0.75rem; }
+    .dash-col-chart .bar-wrap { display: flex; align-items: center; gap: 0.75rem; }
+    .dash-col-chart .bar-label { font-size: 0.7rem; color: var(--text-muted); min-width: 36px; }
+    .dash-col-chart .bar-track { flex: 1; height: 24px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .dash-col-chart .bar { height: 100%; min-width: 4px; border-radius: 4px; transition: width 0.3s; }
+    .dash-col-chart .bar.plan { background: var(--surface-hover); }
+    .dash-col-chart .bar.fact { background: var(--accent); }
+    .dash-col-chart .bar-val { font-size: 0.8rem; min-width: 50px; text-align: right; }
+    .dash-sparklines { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+    @media (max-width: 900px) { .dash-sparklines { grid-template-columns: 1fr; } }
+    .dash-sparkline-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1rem; }
+    .dash-sparkline-card .title { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+    .dash-sparkline-card svg { width: 100%; height: 36px; display: block; }
+    .dash-sparkline-card path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .dash-projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+    .dash-project-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+    .dash-project-card .proj-name { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; }
+    .dash-project-card .chart-row { margin-bottom: 0.5rem; }
+    .dash-project-card .chart-bar { height: 24px; }
+    .dash-table-row-warn { background: rgba(234, 179, 8, 0.08); }
+    .dash-table-row-bad { background: rgba(239, 68, 68, 0.08); }
 
     /* Splash screen */
     #splash {
@@ -326,20 +366,10 @@
       transition: opacity 0.4s ease 0.1s, transform 0.4s ease 0.1s;
     }
     #mainApp.unlocked .container > h1 { opacity: 1; transform: translateY(0); }
-    #mainApp #dashboardTable {
-      opacity: 0;
-      transform: translateY(10px);
-      transition: opacity 0.5s ease 0.5s, transform 0.5s ease 0.5s;
-    }
-    #mainApp.unlocked #dashboardTable { opacity: 1; transform: translateY(0); }
 
     /* Анимация при переключении вкладок */
     .panel-entering .filter-bar,
     .panel-entering .table-wrapper,
-    .panel-entering #dashboardProjects,
-    .panel-entering #dashboardTable,
-    .panel-entering .month-select,
-    .panel-entering #dataLoader,
     .panel-entering h3 {
       opacity: 0;
       transform: translateY(12px);
@@ -347,9 +377,6 @@
     }
     .panel-entering .filter-bar { animation-delay: 0.02s; }
     .panel-entering .table-wrapper { animation-delay: 0.08s; }
-    .panel-entering #dashboardProjects { animation-delay: 0.05s; }
-    .panel-entering #dashboardTable { animation-delay: 0.15s; }
-    .panel-entering .month-select { animation-delay: 0.02s; }
     .panel-entering h3 { animation-delay: 0.1s; }
     .panel-entering .card {
       opacity: 0;
@@ -432,28 +459,21 @@
     <p id="globalLoader" style="color: var(--text-muted); margin: 0 0 1rem;"></p>
 
     <div id="dashboard" class="panel active">
-      <p id="dataLoader" style="color: var(--text-muted); margin-bottom: 1rem;"></p>
-      <select class="month-select" id="monthSelect"></select>
-      <div style="display: flex; gap: 1.5rem; margin-bottom: 1rem; font-size: 0.8rem; color: var(--text-muted);">
-        <span><span style="display: inline-block; width: 12px; height: 12px; background: var(--accent); border-radius: 2px; vertical-align: middle;"></span> Факт / План</span>
+      <div class="dash-period">
+        <span class="period-label">Период</span>
+        <select class="month-select" id="dashMonthSelect"></select>
+        <button type="button" class="btn-current-month" id="dashBtnCurrentMonth">Текущий месяц</button>
       </div>
-      <div id="dashboardProjects" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 1rem;"></div>
-      <h3 style="margin: 2rem 0 1rem; font-size: 1rem;">Сводка по месяцам (все проекты)</h3>
-      <table id="dashboardTable">
-        <thead>
-          <tr>
-            <th>Месяц</th>
-            <th class="num">Пайка план</th>
-            <th class="num">Пайка факт</th>
-            <th class="num">Сборка план</th>
-            <th class="num">Сборка факт</th>
-            <th class="num">Поступило план</th>
-            <th class="num">Поступило факт</th>
-            <th class="num">Забрано из Китая</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+      <h2 class="dash-section-title" id="dashOverviewTitle">Обзор за месяц</h2>
+      <div class="dash-kpi-grid" id="dashKpiGrid"></div>
+      <h3 class="dash-section-title">План vs Факт по месяцам</h3>
+      <div class="dash-col-charts" id="dashColCharts"></div>
+      <h3 class="dash-section-title">Тренд за последние месяцы</h3>
+      <div class="dash-sparklines" id="dashSparklines"></div>
+      <h3 class="dash-section-title">Сводка по месяцам</h3>
+      <div class="table-wrapper"><table id="dashboardByMonthTable"></table></div>
+      <h3 class="dash-section-title">По проектам</h3>
+      <div class="dash-projects-grid" id="dashProjectsGrid"></div>
     </div>
 
     <div id="production" class="panel">
@@ -522,7 +542,7 @@ python3 server.py</pre>
         return false;
       }
       const loader = document.getElementById('globalLoader') || document.getElementById('dataLoader') || document.getElementById('splashLoader');
-      if (loader) loader.textContent = 'Загрузка дашборда…';
+      if (loader) loader.textContent = 'Загрузка…';
       try {
         const res = await fetch('/api/dashboard?t=' + Date.now());
         if (!res.ok) {
@@ -531,6 +551,8 @@ python3 server.py</pre>
         }
         const dash = await res.json();
         data = {
+          dashboard_kpi: dash.dashboard_kpi || [],
+          master_overview: dash.master_overview || [],
           dashboard: dash.dashboard || [],
           dashboard_by_project: dash.dashboard_by_project || [],
           production: [], zakup: [], logistics: [], paika: [], sborka: [], sklad: [], oplaty: [],
@@ -570,7 +592,11 @@ python3 server.py</pre>
     }
 
     async function loadTabIfNeeded(tabName) {
-      if (tabName === 'dashboard' || loadedTabs[tabName]) return;
+      if (tabName === 'dashboard') {
+        renderTab('dashboard');
+        return;
+      }
+      if (loadedTabs[tabName]) return;
       const url = '/api/' + tabName + '?t=' + Date.now();
       try {
         const res = await fetch(url);
@@ -745,6 +771,173 @@ python3 server.py</pre>
       return 'status-other';
     }
 
+    function renderDashboard() {
+      const num = (v) => (v != null && v !== '' && !isNaN(Number(v))) ? Number(v) : 0;
+      var master = data.master_overview || [];
+      if (!master.length && (data.dashboard_by_project || []).length) {
+        master = (data.dashboard_by_project || []).map(function(r) {
+          return { 'Проект': r['Проект'], 'Месяц': r['Месяц'], 'Пайка план': r['Пайка план'], 'Пайка факт': r['Пайка факт'], 'Сборка план': r['Сборка план'], 'Сборка факт': r['Сборка факт'], 'Поступило план': r['Поступило план'] ?? r['Готово план'], 'Поступило факт': r['Поступило факт'] ?? r['Готово факт'], 'Остаток к оплате': 0 };
+        });
+      }
+      if (!master.length && (data.dashboard || []).length) {
+        master = (data.dashboard || []).map(function(r) {
+          return { 'Проект': 'Все', 'Месяц': r['Месяц'], 'Пайка план': r['Пайка план'], 'Пайка факт': r['Пайка факт'], 'Сборка план': r['Сборка план'], 'Сборка факт': r['Сборка факт'], 'Поступило план': r['Поступило план'] ?? r['Готово план'], 'Поступило факт': r['Поступило факт'] ?? r['Готово факт'], 'Остаток к оплате': 0 };
+        });
+      }
+      if (!master.length) {
+        var emptyMsg = 'Нет данных. Перезапустите сервер (Ctrl+C, затем ./run.sh) и обновите страницу (F5). Проверьте, что Excel с листами Пайка, Сборка, Поступление на склад — в папке проекта.';
+        var selEl = document.getElementById('dashMonthSelect');
+        var kpiEl = document.getElementById('dashKpiGrid');
+        if (selEl) selEl.innerHTML = '<option value="">—</option>';
+        if (kpiEl) kpiEl.innerHTML = '<p style="color: var(--text-muted); padding: 1rem;">' + emptyMsg + '</p>';
+        var colEl = document.getElementById('dashColCharts');
+        var sparkEl = document.getElementById('dashSparklines');
+        var tableEl = document.getElementById('dashboardByMonthTable');
+        var gridEl = document.getElementById('dashProjectsGrid');
+        if (colEl) colEl.innerHTML = '';
+        if (sparkEl) sparkEl.innerHTML = '';
+        if (tableEl) tableEl.innerHTML = '<tbody><tr><td colspan="7" style="padding: 2rem; color: var(--text-muted);">' + emptyMsg + '</td></tr></tbody>';
+        if (gridEl) gridEl.innerHTML = '';
+        return;
+      }
+
+      var byMonth = {};
+      master.forEach(function(r) {
+        var m = r['Месяц'];
+        if (!m) return;
+        if (!byMonth[m]) byMonth[m] = { 'Месяц': m, 'Пайка план': 0, 'Пайка факт': 0, 'Сборка план': 0, 'Сборка факт': 0, 'Отгрузка план': 0, 'Отгрузка факт': 0 };
+        byMonth[m]['Пайка план'] += num(r['Пайка план']);
+        byMonth[m]['Пайка факт'] += num(r['Пайка факт']);
+        byMonth[m]['Сборка план'] += num(r['Сборка план']);
+        byMonth[m]['Сборка факт'] += num(r['Сборка факт']);
+        byMonth[m]['Отгрузка план'] += num(r['Поступило план']);
+        byMonth[m]['Отгрузка факт'] += num(r['Поступило факт']);
+      });
+      var byMonthRows = Object.keys(byMonth).sort().map(function(k) { return byMonth[k]; });
+
+      var byProj = {};
+      master.forEach(function(r) {
+        var p = r['Проект'];
+        if (!p) return;
+        if (!byProj[p]) byProj[p] = { 'Проект': p, 'Пайка план': 0, 'Пайка факт': 0, 'Сборка план': 0, 'Сборка факт': 0, 'Готово': 0, 'Отгрузка план': 0, 'Отгрузка факт': 0, 'Остаток оплат': 0 };
+        byProj[p]['Пайка план'] += num(r['Пайка план']);
+        byProj[p]['Пайка факт'] += num(r['Пайка факт']);
+        byProj[p]['Сборка план'] += num(r['Сборка план']);
+        byProj[p]['Сборка факт'] += num(r['Сборка факт']);
+        byProj[p]['Готово'] += num(r['Поступило факт']);
+        byProj[p]['Отгрузка план'] += num(r['Поступило план']);
+        byProj[p]['Отгрузка факт'] += num(r['Поступило факт']);
+        byProj[p]['Остаток оплат'] += num(r['Остаток к оплате']);
+      });
+      var byProjectRows = Object.keys(byProj).sort().map(function(k) { return byProj[k]; });
+
+      var months = Object.keys(byMonth).sort();
+      var sel = document.getElementById('dashMonthSelect');
+      var kpiGrid = document.getElementById('dashKpiGrid');
+      var colCharts = document.getElementById('dashColCharts');
+      var sparklines = document.getElementById('dashSparklines');
+      var byMonthTable = document.getElementById('dashboardByMonthTable');
+      var projectsGrid = document.getElementById('dashProjectsGrid');
+      var overviewTitle = document.getElementById('dashOverviewTitle');
+
+      if (!sel || !kpiGrid) return;
+
+      sel.innerHTML = '';
+      months.forEach(function(m) { var o = document.createElement('option'); o.value = m; o.textContent = m; sel.appendChild(o); });
+      var currentMonth = new Date().toISOString().slice(0, 7);
+      sel.value = months.includes(currentMonth) ? currentMonth : (months[0] || '');
+
+      function pctClass(pct) {
+        if (pct >= 1) return 'ok';
+        if (pct >= 0.8) return 'warn';
+        return 'bad';
+      }
+      function planFactBar(fact, plan) {
+        var f = num(fact), p = num(plan);
+        var scale = p > 0 ? p : (f > 0 ? f : 1);
+        var pct = scale ? Math.min(100, (f / scale) * 100) : 0;
+        return '<div class="chart-bar"><div class="chart-fill single" style="--fill-pct: ' + pct + '%"></div></div>';
+      }
+
+      function updateDashView() {
+        var m = sel.value;
+        var row = byMonth[m] || {};
+        var paikaPlan = num(row['Пайка план']), paikaFact = num(row['Пайка факт']);
+        var sborkaPlan = num(row['Сборка план']), sborkaFact = num(row['Сборка факт']);
+        var otgrPlan = num(row['Отгрузка план']), otgrFact = num(row['Отгрузка факт']);
+        var totalBalance = byProjectRows.reduce(function(s, r) { return s + num(r['Остаток оплат']); }, 0);
+
+        overviewTitle.textContent = 'Обзор за ' + (m || '—');
+
+        var paikaPct = paikaPlan ? (paikaFact / paikaPlan) : 0;
+        var sborkaPct = sborkaPlan ? (sborkaFact / sborkaPlan) : 0;
+        var otgrPct = otgrPlan ? (otgrFact / otgrPlan) : 0;
+
+        kpiGrid.innerHTML = [
+          ['Пайка', paikaPlan, paikaFact, paikaPct],
+          ['Сборка', sborkaPlan, sborkaFact, sborkaPct],
+          ['Отгрузка', otgrPlan, otgrFact, otgrPct],
+          ['Остаток оплат', totalBalance, null, null]
+        ].map(function(x) {
+          var cls = x[3] != null ? pctClass(x[3]) : 'ok';
+          var val = x[2] != null ? x[2] : x[1];
+          var extra = x[3] != null ? '<div class="pct">' + (x[3] >= 1 ? '100%+' : fmtNum(x[3] * 100) + '%') + (x[1] ? ' · план ' + fmtNum(x[1]) : '') + '</div>' : '';
+          return '<div class="dash-kpi-card ' + cls + '"><div class="label">' + x[0] + '</div><div class="value">' + (x[0] === 'Остаток оплат' ? fmtMoney(val) : fmtNum(val)) + '</div>' + extra + '</div>';
+        }).join('');
+
+        var metrics = [
+          { key: 'Пайка', plan: paikaPlan, fact: paikaFact },
+          { key: 'Сборка', plan: sborkaPlan, fact: sborkaFact },
+          { key: 'Отгрузка', plan: otgrPlan, fact: otgrFact }
+        ];
+        var maxVals = metrics.map(function(x) { return Math.max(x.plan, x.fact, 1); });
+        colCharts.innerHTML = metrics.map(function(x, i) {
+          var maxH = maxVals[i];
+          var planPct = maxH ? Math.round((x.plan / maxH) * 100) : 0;
+          var factPct = maxH ? Math.round((x.fact / maxH) * 100) : 0;
+          return '<div class="dash-col-chart"><div class="title">' + x.key + '</div><div class="bars"><div class="bar-wrap"><span class="bar-label">План</span><div class="bar-track"><div class="bar plan" style="width:' + planPct + '%"></div></div><span class="bar-val">' + fmtNum(x.plan) + '</span></div><div class="bar-wrap"><span class="bar-label">Факт</span><div class="bar-track"><div class="bar fact" style="width:' + factPct + '%"></div></div><span class="bar-val">' + fmtNum(x.fact) + '</span></div></div></div>';
+        }).join('');
+
+        var lastN = Math.min(6, byMonthRows.length);
+        var dashRows = byMonthRows.slice(-lastN);
+        var sparkData = [
+          { key: 'Пайка', vals: dashRows.map(function(r) { return num(r['Пайка факт']); }) },
+          { key: 'Сборка', vals: dashRows.map(function(r) { return num(r['Сборка факт']); }) },
+          { key: 'Отгрузка', vals: dashRows.map(function(r) { return num(r['Отгрузка факт']); }) }
+        ];
+        sparklines.innerHTML = sparkData.map(function(s) {
+          var vals = s.vals, max = Math.max.apply(null, vals.concat([1]));
+          var w = 120, h = 36, pad = 2;
+          var points = vals.map(function(v, i) { return (pad + (i / Math.max(1, vals.length - 1)) * (w - 2 * pad)) + ',' + (h - pad - (v / max) * (h - 2 * pad)); }).join(' L ');
+          var pathD = points ? 'M ' + points : '';
+          return '<div class="dash-sparkline-card"><div class="title">' + s.key + '</div><svg viewBox="0 0 120 36" preserveAspectRatio="none"><path d="' + pathD + '" vector-effect="non-scaling-stroke"/></svg></div>';
+        }).join('');
+
+        var monthTableHtml = '<thead><tr><th>Месяц</th><th class="num">Пайка план</th><th class="num">Пайка факт</th><th class="num">Сборка план</th><th class="num">Сборка факт</th><th class="num">Отгрузка план</th><th class="num">Отгрузка факт</th></tr></thead><tbody>';
+        byMonthRows.forEach(function(r) {
+          var fp = num(r['Пайка факт']), sp = num(r['Пайка план']);
+          var fs = num(r['Сборка факт']), ss = num(r['Сборка план']);
+          var fo = num(r['Отгрузка факт']), so = num(r['Отгрузка план']);
+          var rowCls = (sp && fp < sp) || (ss && fs < ss) || (so && fo < so) ? 'dash-table-row-bad' : ((fp < sp * 0.9) || (fs < ss * 0.9) || (fo < so * 0.9) ? 'dash-table-row-warn' : '');
+          monthTableHtml += '<tr class="' + rowCls + '"><td>' + r['Месяц'] + '</td><td class="num">' + fmtNum(r['Пайка план']) + '</td><td class="num">' + fmtNum(r['Пайка факт']) + '</td><td class="num">' + fmtNum(r['Сборка план']) + '</td><td class="num">' + fmtNum(r['Сборка факт']) + '</td><td class="num">' + fmtNum(r['Отгрузка план']) + '</td><td class="num">' + fmtNum(r['Отгрузка факт']) + '</td></tr>';
+        });
+        monthTableHtml += '</tbody>';
+        byMonthTable.innerHTML = monthTableHtml;
+
+        projectsGrid.innerHTML = byProjectRows.map(function(proj) {
+          var hasData = num(proj['Пайка план']) || num(proj['Пайка факт']) || num(proj['Сборка план']) || num(proj['Сборка факт']) || num(proj['Готово']) || num(proj['Отгрузка план']) || num(proj['Отгрузка факт']);
+          if (!hasData) return '<div class="dash-project-card"><div class="proj-name">' + proj['Проект'] + '</div><p style="color: var(--text-muted); font-size: 0.85rem;">Нет данных</p></div>';
+          return '<div class="dash-project-card"><div class="proj-name">' + proj['Проект'] + '</div><div class="chart-row"><span class="chart-label">Пайка</span>' + planFactBar(proj['Пайка факт'], proj['Пайка план']) + '<span class="chart-val">' + fmtNum(proj['Пайка факт']) + ' / ' + fmtNum(proj['Пайка план']) + '</span></div><div class="chart-row"><span class="chart-label">Сборка</span>' + planFactBar(proj['Сборка факт'], proj['Сборка план']) + '<span class="chart-val">' + fmtNum(proj['Сборка факт']) + ' / ' + fmtNum(proj['Сборка план']) + '</span></div><div class="chart-row"><span class="chart-label">Готово</span>' + planFactBar(proj['Готово'], proj['Готово']) + '<span class="chart-val">' + fmtNum(proj['Готово']) + '</span></div><div class="chart-row"><span class="chart-label">Отгрузка</span>' + planFactBar(proj['Отгрузка факт'], proj['Отгрузка план']) + '<span class="chart-val">' + fmtNum(proj['Отгрузка факт']) + ' / ' + fmtNum(proj['Отгрузка план']) + '</span></div><div class="chart-row"><span class="chart-label">Остаток оплат</span><span class="chart-val">' + fmtNum(proj['Остаток оплат']) + '</span></div></div>';
+        }).join('');
+      }
+
+      sel.onchange = updateDashView;
+      document.getElementById('dashBtnCurrentMonth').onclick = function() {
+        if (months.includes(currentMonth)) { sel.value = currentMonth; updateDashView(); }
+      };
+      updateDashView();
+    }
+
     function renderProduction() {
       createFilterableTable('productionFilters', 'productionTable', sortByFilled((data.production || []).map(r => ({
         ...r,
@@ -767,8 +960,7 @@ python3 server.py</pre>
         'Плановая дата прихода в РФ': fmtDate(r['Плановая дата прихода в РФ']),
         'Статус': r.Статус ? `<span class="status ${statusClass(r.Статус)}">${r.Статус}</span>` : '—'
       }));
-      const logCols = ['Проект', 'Подпроект', 'Тип (Платформа/Матплата)', 'Кол-во', 'Статус', 'Локация', 'Плановая дата прихода в РФ', 'Комментарий'];
-      createFilterableTable('logisticsFilters', 'logisticsTable', sortByFilled(logRows), logCols, ['Кол-во']);
+      createFilterableTable('logisticsFilters', 'logisticsTable', sortByFilled(logRows), null, ['Кол-во']);
     }
 
     function renderPaika() {
@@ -817,6 +1009,7 @@ python3 server.py</pre>
 
     function renderTab(tabName) {
       switch (tabName) {
+        case 'dashboard': return renderDashboard();
         case 'production': return renderProduction();
         case 'zakup': return renderZakup();
         case 'logistics': return renderLogistics();
@@ -829,6 +1022,8 @@ python3 server.py</pre>
     }
 
     function init() {
+      data.dashboard_kpi = data.dashboard_kpi || [];
+      data.master_overview = data.master_overview || [];
       data.dashboard = data.dashboard || [];
       data.dashboard_by_project = data.dashboard_by_project || [];
       data.production = data.production || [];
@@ -858,7 +1053,7 @@ python3 server.py</pre>
             panelEnteringTimeout = null;
           }, 600);
 
-          if (panel && panel !== 'dashboard' && !loadedTabs[panel]) {
+          if (panel && !loadedTabs[panel]) {
             const loader = document.getElementById('globalLoader') || document.getElementById('dataLoader');
             if (loader) loader.textContent = 'Загрузка…';
             try {
@@ -866,146 +1061,17 @@ python3 server.py</pre>
             } finally {
               if (loader) loader.textContent = '';
             }
-          } else if (panel && panel !== 'dashboard') {
+          } else if (panel) {
             renderTab(panel);
           }
         };
       });
 
-      const months = data.dashboard.map(d => d.Месяц);
-      const sel = document.getElementById('monthSelect');
-      months.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m;
-        opt.textContent = m;
-        sel.appendChild(opt);
-      });
-      const currentMonth = new Date().toISOString().slice(0, 7);
-      sel.value = months.includes(currentMonth) ? currentMonth : months[0];
-
-      function singleBar(val, maxVal, fillClass) {
-        const v = Number(val) || 0;
-        const pct = maxVal ? Math.min(100, (v / maxVal) * 100) : 0;
-        const cls = fillClass || 'single';
-        return `
-          <div class="chart-bar">
-            <div class="chart-fill ${cls}" style="--fill-pct: ${pct}%"></div>
-          </div>
-        `;
+      const activeTab = document.querySelector('.tab.active');
+      if (activeTab && activeTab.dataset.panel) {
+        renderTab(activeTab.dataset.panel);
       }
-
-      function planFactBar(fact, plan) {
-        const f = Number(fact) || 0, p = Number(plan) || 0;
-        const scale = p > 0 ? p : (f > 0 ? f : 1);
-        const pct = scale ? Math.min(100, (f / scale) * 100) : 0;
-        return `
-          <div class="chart-bar">
-            <div class="chart-fill single" style="--fill-pct: ${pct}%"></div>
-          </div>
-        `;
-      }
-
-      function updateDashboard() {
-        const m = sel.value;
-        const byProject = (data.dashboard_by_project || []).filter(d => d.Месяц === m);
-        const projectsContainer = document.getElementById('dashboardProjects');
-        const maxPostup = Math.max(...byProject.map(r => Math.max(Number(r['Поступило план'] ?? r['Готово план']) || 0, Number(r['Поступило факт'] ?? r['Готово факт']) || 0)), 1);
-        const maxZabrat = Math.max(...byProject.map(r => Math.max(Number(r['Забрать факт'] ?? r['Логистика остаток']) || 0, Number(r['Забрать план'] ?? r['Логистика план']) || 0)), 1);
-        const PROJECT_ORDER = ['RT', 'SR', 'Профдисплеи', 'SL', 'RR', 'Собственный OPS'];
-        const excludeMatplata = (p) => !p || p.startsWith('Матплата') || ['Матплата Профдисплеи', 'Матплата SR', 'Матплата RT'].includes(p);
-        const allProjects = [...new Set((data.dashboard_by_project || []).map(r => r.Проект).filter(p => p && !excludeMatplata(p)))];
-        const projectNames = (allProjects.length ? allProjects : [...new Set(byProject.map(r => r.Проект).filter(p => p && !excludeMatplata(p)))]).sort((a, b) => {
-          const ia = PROJECT_ORDER.indexOf(a);
-          const ib = PROJECT_ORDER.indexOf(b);
-          return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
-        });
-        const rowAll = data.dashboard.find(d => d.Месяц === m) || {};
-        if (!projectNames.length && data.dashboard) {
-          projectNames.push('Все проекты');
-        }
-        projectsContainer.innerHTML = projectNames.map(proj => {
-          const row = proj === 'Все проекты' ? rowAll : (byProject.find(r => r.Проект === proj) || {});
-          const postuplenoPlan = row['Поступило план'] ?? row['Готово план'];
-          const postuplenoFact = row['Поступило факт'] ?? row['Готово факт'];
-          const zabratPlan = row['Забрать план'] ?? row['Логистика план'];
-          const zabratFact = row['Забрать факт'] ?? row['Логистика остаток'];
-          const hasData = (row['Пайка план'] || row['Пайка факт'] || row['Сборка план'] || row['Сборка факт'] || postuplenoPlan || postuplenoFact || zabratPlan || zabratFact) > 0;
-          if (!hasData) return `
-            <div class="card" style="margin-bottom: 1rem;">
-              <div class="card-title" style="font-size: 1rem; margin-bottom: 0.75rem;">${proj}</div>
-              <p style="color: var(--text-muted); font-size: 0.85rem;">Нет данных за выбранный месяц</p>
-            </div>
-          `;
-          return `
-            <div class="card" style="margin-bottom: 1.5rem;">
-              <div class="card-title" style="font-size: 1rem; font-weight: 600; margin-bottom: 1rem;">${proj}</div>
-              <div class="chart-row">
-                <span class="chart-label">Пайка</span>
-                ${planFactBar(row['Пайка факт'], row['Пайка план'])}
-                <span class="chart-val">${fmtNum(row['Пайка факт'])} / ${fmtNum(row['Пайка план'])}</span>
-              </div>
-              <div class="chart-row">
-                <span class="chart-label">Сборка</span>
-                ${planFactBar(row['Сборка факт'], row['Сборка план'])}
-                <span class="chart-val">${fmtNum(row['Сборка факт'])} / ${fmtNum(row['Сборка план'])}</span>
-              </div>
-              <div class="chart-row">
-                <span class="chart-label">Поступило на склад</span>
-                ${planFactBar(postuplenoFact, postuplenoPlan)}
-                <span class="chart-val">${fmtNum(postuplenoFact)} / ${fmtNum(postuplenoPlan)}</span>
-              </div>
-              <div class="chart-row">
-                <span class="chart-label">Забрано из Китая</span>
-                ${planFactBar(zabratFact, zabratPlan)}
-                <span class="chart-val">${fmtNum(zabratFact)} / ${fmtNum(zabratPlan)}</span>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      sel.onchange = updateDashboard;
-      updateDashboard();
-
-      const dashTbody = document.querySelector('#dashboardTable tbody');
-      dashTbody.innerHTML = data.dashboard.map(row => {
-        const postuplenoPlan = row['Поступило план'] ?? row['Готово план'];
-        const postuplenoFact = row['Поступило факт'] ?? row['Готово факт'];
-        const zabratPlan = row['Забрать план'] ?? row['Логистика план'];
-        const zabratFact = row['Забрать факт'] ?? row['Логистика остаток'];
-        return `
-        <tr>
-          <td>${row.Месяц}</td>
-          <td class="num">${fmtNum(row['Пайка план'])}</td>
-          <td class="num">${fmtNum(row['Пайка факт'])}</td>
-          <td class="num">${fmtNum(row['Сборка план'])}</td>
-          <td class="num">${fmtNum(row['Сборка факт'])}</td>
-          <td class="num">${fmtNum(postuplenoPlan)}</td>
-          <td class="num">${fmtNum(postuplenoFact)}</td>
-          <td class="num">${fmtNum(zabratFact)} / ${fmtNum(zabratPlan)}</td>
-        </tr>
-      `}).join('');
-
-      function refreshDashboardView() {
-        const months = data.dashboard.map(d => d.Месяц);
-        sel.innerHTML = '';
-        months.forEach(m => {
-          const opt = document.createElement('option');
-          opt.value = m;
-          opt.textContent = m;
-          sel.appendChild(opt);
-        });
-        const currentMonth = new Date().toISOString().slice(0, 7);
-        sel.value = months.includes(currentMonth) ? currentMonth : (months[0] || '');
-        updateDashboard();
-        dashTbody.innerHTML = data.dashboard.map(row => {
-          const postuplenoPlan = row['Поступило план'] ?? row['Готово план'];
-          const postuplenoFact = row['Поступило факт'] ?? row['Готово факт'];
-          const zabratPlan = row['Забрать план'] ?? row['Логистика план'];
-          const zabratFact = row['Забрать факт'] ?? row['Логистика остаток'];
-          return `<tr><td>${row.Месяц}</td><td class="num">${fmtNum(row['Пайка план'])}</td><td class="num">${fmtNum(row['Пайка факт'])}</td><td class="num">${fmtNum(row['Сборка план'])}</td><td class="num">${fmtNum(row['Сборка факт'])}</td><td class="num">${fmtNum(postuplenoPlan)}</td><td class="num">${fmtNum(postuplenoFact)}</td><td class="num">${fmtNum(zabratFact)} / ${fmtNum(zabratPlan)}</td></tr>`;
-        }).join('');
-      }
+      preloadTabs();
 
       document.getElementById('refreshDataBtn').onclick = async function() {
         const loader = document.getElementById('globalLoader');
@@ -1017,13 +1083,14 @@ python3 server.py</pre>
           const jsons = await Promise.all(responses.map(r => r.json()));
           data.dashboard = jsons[0].dashboard || [];
           data.dashboard_by_project = jsons[0].dashboard_by_project || [];
+          data.dashboard_kpi = jsons[0].dashboard_kpi || [];
+          data.master_overview = jsons[0].master_overview || [];
           ['production', 'zakup', 'logistics', 'paika', 'sborka', 'sklad', 'oplaty'].forEach((name, i) => {
             data[name] = Array.isArray(jsons[i + 1]) ? jsons[i + 1] : [];
             loadedTabs[name] = true;
           });
           const activePanel = document.querySelector('.panel.active');
-          if (activePanel && activePanel.id === 'dashboard') refreshDashboardView();
-          else if (activePanel && activePanel.id) renderTab(activePanel.id);
+          if (activePanel && activePanel.id) renderTab(activePanel.id);
           if (loader) loader.textContent = 'Данные обновлены из Excel.';
           setTimeout(function() { if (loader) loader.textContent = ''; }, 2500);
         } catch (e) {
@@ -1033,8 +1100,9 @@ python3 server.py</pre>
       };
     }
 
-    // Предзагрузка данных всех вкладок, чтобы Пайка/Сборка и др. сразу показывали таблицы
-    (async function preloadTabs() {
+    // Предзагрузка данных всех вкладок (после unlock, data уже заполнен)
+    async function preloadTabs() {
+      if (!data) return;
       const tabs = ['production', 'zakup', 'logistics', 'paika', 'sborka', 'sklad', 'oplaty'];
       for (const name of tabs) {
         try {
@@ -1047,11 +1115,7 @@ python3 server.py</pre>
           loadedTabs[name] = true;
         }
       }
-      const activePanel = document.querySelector('.panel.active');
-      if (activePanel && activePanel.id && activePanel.id !== 'dashboard') {
-        renderTab(activePanel.id);
-      }
-    })();
+    }
 
     document.getElementById('splashPassword').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') unlockApp();

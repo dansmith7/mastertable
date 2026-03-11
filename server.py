@@ -2,7 +2,7 @@ import json
 import os
 import threading
 import webbrowser
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse
 
@@ -12,6 +12,8 @@ EXCEL_NAME_CANDIDATES = [
     "Мастер-таблица_парсинг.xlsx",
     "Мастер таблица_парсинг.xlsx",
 ]
+
+GOOGLE_SHEETS_ID = os.environ.get("GOOGLE_SHEETS_ID", "1uJ8UO-ayt-magbjpnrCEI_DDTdoW68zR")
 
 
 def find_excel_file() -> str:
@@ -26,6 +28,18 @@ def find_excel_file() -> str:
 
 
 def load_wb():
+    """Загружает данные: сначала Google Sheets (если доступен), иначе Excel."""
+    if GOOGLE_SHEETS_ID:
+        try:
+            import sys
+            if BASE_DIR not in sys.path:
+                sys.path.insert(0, BASE_DIR)
+            from google_sheets import load_google_sheets
+            wb = load_google_sheets()
+            if wb.sheetnames:
+                return wb
+        except Exception as e:
+            pass  # тихо переходим к Excel
     try:
         from openpyxl import load_workbook
     except ImportError:
@@ -83,19 +97,299 @@ def read_sheet_any(wb, possible_names):
     return []
 
 
+def _month_from_value(val):
+    """Из даты (datetime, строка YYYY-MM-DD, DD.MM.YYYY или Excel серийный номер) возвращает YYYY-MM."""
+    if val is None or val == "":
+        return None
+    if isinstance(val, (datetime, date)):
+        return val.strftime("%Y-%m")
+    if isinstance(val, (int, float)):
+        try:
+            d = datetime(1899, 12, 30) + timedelta(days=int(float(val)))
+            return d.strftime("%Y-%m")
+        except (OverflowError, ValueError):
+            return None
+    s = str(val).strip()[:10]
+    if len(s) >= 7 and s[4] == "-":
+        return s[:7]  # YYYY-MM
+    if len(s) >= 10 and s[2] == "." and s[5] == ".":
+        try:
+            d = datetime.strptime(s[:10], "%d.%m.%Y")
+            return d.strftime("%Y-%m")
+        except ValueError:
+            pass
+    if len(s) >= 10 and s[2] == "/" and s[5] == "/":
+        try:
+            d = datetime.strptime(s[:10], "%d/%m/%Y")
+            return d.strftime("%Y-%m")
+        except ValueError:
+            pass
+    return None
+
+
+def _safe_num(val):
+    if val is None or val == "":
+        return 0
+    try:
+        return int(float(val))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _get_val(row, *keys):
+    """Берёт значение из row по первому найденному ключу (с учётом пробелов)."""
+    for k in keys:
+        if k in row:
+            v = row[k]
+            if v is not None and v != "":
+                return v
+        for rk in row:
+            if rk and str(rk).strip() == k.strip():
+                return row[rk]
+    return None
+
+
+def build_dashboard_from_sheets(wb):
+    """
+    Дашборд считается только на сервере из первичных листов Excel.
+    Excel — только хранилище данных, без формул и расчётов.
+    """
+    paika = read_sheet_any(wb, ["Пайка"])
+    sborka = read_sheet_any(wb, ["Сборка"])
+    sklad = read_sheet_any(wb, ["Поступление на склад", "Склад", "Поступления"])
+    logistics = read_sheet_any(wb, ["Логистика в РФ", "Логистика РФ", "Логистика"])
+    oplaty = read_sheet_any(wb, ["Оплаты", "Оплата"])
+
+    def month_paika(r):
+        return _month_from_value(_get_val(r, "Дата пайки"))
+    def month_sborka(r):
+        return _month_from_value(_get_val(r, "Дата сборки"))
+    def month_sklad(r):
+        return _month_from_value(_get_val(r, "Дата поступления"))
+    def month_logistics(r):
+        return _month_from_value(_get_val(r, "Плановая дата прихода в РФ")) or _month_from_value(_get_val(r, "Фактическая дата прихода в пункт назначения"))
+
+    def month_oplaty(r):
+        return _month_from_value(_get_val(r, "Дата платежа"))
+
+    months_set = set()
+    for r in paika:
+        m = month_paika(r)
+        if m:
+            months_set.add(m)
+    for r in sborka:
+        m = month_sborka(r)
+        if m:
+            months_set.add(m)
+    for r in sklad:
+        m = month_sklad(r)
+        if m:
+            months_set.add(m)
+    for r in logistics:
+        m = month_logistics(r)
+        if m:
+            months_set.add(m)
+    for r in oplaty:
+        m = month_oplaty(r)
+        if m:
+            months_set.add(m)
+
+    months = sorted(months_set) if months_set else [datetime.now().strftime("%Y-%m")]
+
+    # Сводка по месяцам: по месяцу из даты — что пайкали/собирали/поступило в этом месяце
+    dashboard = []
+    for m in months:
+        paika_plan = sum(_safe_num(_get_val(r, "Кол-во (план)")) for r in paika if month_paika(r) == m)
+        paika_fact = sum(_safe_num(_get_val(r, "Кол-во (факт)")) for r in paika if month_paika(r) == m)
+        sborka_plan = sum(_safe_num(_get_val(r, "Кол-во (план)")) for r in sborka if month_sborka(r) == m)
+        sborka_fact = sum(_safe_num(_get_val(r, "Кол-во (факт)")) for r in sborka if month_sborka(r) == m)
+        sklad_plan = sum(_safe_num(_get_val(r, "К поступлению")) for r in sklad if month_sklad(r) == m)
+        sklad_fact = sum(_safe_num(_get_val(r, "Получено фактически")) for r in sklad if month_sklad(r) == m)
+        zabrat_plan = sum(_safe_num(_get_val(r, "Кол-во")) for r in logistics if _month_from_value(_get_val(r, "Плановая дата прихода в РФ")) == m)
+        zabrat_fact = sum(_safe_num(_get_val(r, "Кол-во")) for r in logistics if _month_from_value(_get_val(r, "Фактическая дата прихода в пункт назначения")) == m)
+        dashboard.append({
+            "Месяц": m,
+            "Пайка план": paika_plan,
+            "Пайка факт": paika_fact,
+            "Сборка план": sborka_plan,
+            "Сборка факт": sborka_fact,
+            "Поступило план": sklad_plan,
+            "Готово план": sklad_plan,
+            "Поступило факт": sklad_fact,
+            "Готово факт": sklad_fact,
+            "Забрать план": zabrat_plan,
+            "Логистика план": zabrat_plan,
+            "Забрать факт": zabrat_fact,
+            "Логистика остаток": zabrat_fact,
+        })
+
+    # По проектам — разбивка по (месяц, проект)
+    by_project = []
+    for m in months:
+        projects_in_month = set()
+        for r in paika:
+            if month_paika(r) == m and _get_val(r, "Проект"):
+                projects_in_month.add(str(_get_val(r, "Проект")).strip())
+        for r in sborka:
+            if month_sborka(r) == m and _get_val(r, "Проект"):
+                projects_in_month.add(str(_get_val(r, "Проект")).strip())
+        for r in sklad:
+            if month_sklad(r) == m and _get_val(r, "Проект"):
+                projects_in_month.add(str(_get_val(r, "Проект")).strip())
+        for r in logistics:
+            if (_month_from_value(_get_val(r, "Плановая дата прихода в РФ")) == m or
+                    _month_from_value(_get_val(r, "Фактическая дата прихода в пункт назначения")) == m) and _get_val(r, "Проект"):
+                projects_in_month.add(str(_get_val(r, "Проект")).strip())
+        for r in oplaty:
+            if month_oplaty(r) == m and _get_val(r, "Проект"):
+                projects_in_month.add(str(_get_val(r, "Проект")).strip())
+        for proj in sorted(projects_in_month):
+            paika_plan = sum(_safe_num(_get_val(r, "Кол-во (план)")) for r in paika if month_paika(r) == m and str(_get_val(r, "Проект") or "").strip() == proj)
+            paika_fact = sum(_safe_num(_get_val(r, "Кол-во (факт)")) for r in paika if month_paika(r) == m and str(_get_val(r, "Проект") or "").strip() == proj)
+            sborka_plan = sum(_safe_num(_get_val(r, "Кол-во (план)")) for r in sborka if month_sborka(r) == m and str(_get_val(r, "Проект") or "").strip() == proj)
+            sborka_fact = sum(_safe_num(_get_val(r, "Кол-во (факт)")) for r in sborka if month_sborka(r) == m and str(_get_val(r, "Проект") or "").strip() == proj)
+            sklad_plan = sum(_safe_num(_get_val(r, "К поступлению")) for r in sklad if month_sklad(r) == m and str(_get_val(r, "Проект") or "").strip() == proj)
+            sklad_fact = sum(_safe_num(_get_val(r, "Получено фактически")) for r in sklad if month_sklad(r) == m and str(_get_val(r, "Проект") or "").strip() == proj)
+            zabrat_plan = sum(_safe_num(_get_val(r, "Кол-во")) for r in logistics if _month_from_value(_get_val(r, "Плановая дата прихода в РФ")) == m and str(_get_val(r, "Проект") or "").strip() == proj)
+            zabrat_fact = sum(_safe_num(_get_val(r, "Кол-во")) for r in logistics if _month_from_value(_get_val(r, "Фактическая дата прихода в пункт назначения")) == m and str(_get_val(r, "Проект") or "").strip() == proj)
+            oplaty_plan = sum(_safe_num(_get_val(r, "Сумма (план)")) for r in oplaty if month_oplaty(r) == m and str(_get_val(r, "Проект") or "").strip() == proj)
+            oplaty_fact = sum(_safe_num(_get_val(r, "Сумма (факт)")) for r in oplaty if month_oplaty(r) == m and str(_get_val(r, "Проект") or "").strip() == proj)
+            ostatok = sum(_safe_num(_get_val(r, "Остаток к оплате")) for r in oplaty if month_oplaty(r) == m and str(_get_val(r, "Проект") or "").strip() == proj)
+            by_project.append({
+                "Месяц": m,
+                "Проект": proj,
+                "Пайка план": paika_plan,
+                "Пайка факт": paika_fact,
+                "Сборка план": sborka_plan,
+                "Сборка факт": sborka_fact,
+                "Поступило план": sklad_plan,
+                "Готово план": sklad_plan,
+                "Поступило факт": sklad_fact,
+                "Готово факт": sklad_fact,
+                "Забрать план": zabrat_plan,
+                "Логистика план": zabrat_plan,
+                "Забрать факт": zabrat_fact,
+                "Логистика факт": zabrat_fact,
+                "Логистика остаток": zabrat_fact,
+                "Оплаты план": oplaty_plan,
+                "Оплаты факт": oplaty_fact,
+                "Остаток к оплате": ostatok,
+            })
+
+    # master_overview — формат для фронтенда (Проект, Месяц, ...)
+    master_overview = [
+        {"Проект": r["Проект"], "Месяц": r["Месяц"], "Пайка план": r["Пайка план"], "Пайка факт": r["Пайка факт"],
+         "Сборка план": r["Сборка план"], "Сборка факт": r["Сборка факт"], "Поступило план": r["Поступило план"],
+         "Поступило факт": r["Поступило факт"], "Логистика план": r["Логистика план"], "Логистика факт": r["Логистика факт"],
+         "Оплаты план": r.get("Оплаты план", 0), "Оплаты факт": r.get("Оплаты факт", 0),
+         "Остаток к оплате": r.get("Остаток к оплате", 0)}
+        for r in by_project
+    ]
+    # Fallback: если по проектам пусто, но есть сводка по месяцам — используем её
+    if not master_overview and dashboard:
+        master_overview = [
+            {"Проект": "Все", "Месяц": r["Месяц"], "Пайка план": r["Пайка план"], "Пайка факт": r["Пайка факт"],
+             "Сборка план": r["Сборка план"], "Сборка факт": r["Сборка факт"], "Поступило план": r["Поступило план"],
+             "Поступило факт": r["Поступило факт"], "Логистика план": r["Логистика план"], "Логистика факт": r.get("Логистика остаток", 0),
+             "Оплаты план": 0, "Оплаты факт": 0, "Остаток к оплате": 0}
+            for r in dashboard
+        ]
+
+    # dashboard_kpi — сводные KPI
+    plan_paika = sum(r["Пайка план"] for r in dashboard)
+    fact_paika = sum(r["Пайка факт"] for r in dashboard)
+    plan_sborka = sum(r["Сборка план"] for r in dashboard)
+    fact_sborka = sum(r["Сборка факт"] for r in dashboard)
+    plan_sklad = sum(r["Поступило план"] for r in dashboard)
+    fact_sklad = sum(r["Поступило факт"] for r in dashboard)
+    plan_log = sum(r["Логистика план"] for r in dashboard)
+    fact_log = sum(r["Логистика остаток"] for r in dashboard)
+    balance = sum(r.get("Остаток к оплате", 0) for r in by_project)
+    dashboard_kpi = [
+        {"Показатель": "План пайки", "Значение": plan_paika},
+        {"Показатель": "Факт пайки", "Значение": fact_paika},
+        {"Показатель": "План сборки", "Значение": plan_sborka},
+        {"Показатель": "Факт сборки", "Значение": fact_sborka},
+        {"Показатель": "План поступлений", "Значение": plan_sklad},
+        {"Показатель": "Факт поступлений", "Значение": fact_sklad},
+        {"Показатель": "План логистики", "Значение": plan_log},
+        {"Показатель": "Факт логистики", "Значение": fact_log},
+        {"Показатель": "Остаток к оплате", "Значение": balance},
+    ]
+
+    return {"dashboard": dashboard, "dashboard_by_project": by_project, "master_overview": master_overview, "dashboard_kpi": dashboard_kpi}
+
+
+def _parse_num(val):
+    """Парсит число, поддерживает запятую как десятичный разделитель."""
+    if val is None or val == "":
+        return 0
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).strip().replace(" ", "").replace(",", ".")
+    try:
+        return float(s)
+    except ValueError:
+        return 0
+
+
 def read_dashboard(wb):
-    # Если есть готовые листы дашборда — используем их.
-    dashboard = read_sheet_any(
-        wb,
-        ["Дашборд", "Дашборд_по_месяцам", "Dashboard"],
-    )
-    by_project = read_sheet_any(
-        wb,
-        ["Дашборд_по_проектам", "Дашборд проекты", "Dashboard_by_project"],
-    )
+    """
+    Дашборд: если есть лист MASTER_Overview — используем его, иначе считаем из первичных листов.
+    """
+    master_from_sheet = []
+    if "MASTER_Overview" in getattr(wb, "sheetnames", []):
+        rows = sheet_to_rows(wb["MASTER_Overview"])
+        num_keys = {"Пайка план", "Пайка факт", "Сборка план", "Сборка факт", "Поступило план", "Поступило факт",
+                    "Логистика план", "Логистика факт", "Оплаты план", "Оплаты факт", "Остаток к оплате"}
+        for r in rows:
+            if isinstance(r, dict) and ("Проект" in r or "Месяц" in r):
+                proj = str(r.get("Проект", "") or "").strip()
+                month = str(r.get("Месяц", "") or "").strip()
+                if not proj and not month:
+                    continue
+                row = {"Проект": proj, "Месяц": month}
+                for k in num_keys:
+                    row[k] = _parse_num(r.get(k, 0))
+                master_from_sheet.append(row)
+    if master_from_sheet:
+        by_month = {}
+        for r in master_from_sheet:
+            m = r.get("Месяц") or ""
+            if m not in by_month:
+                by_month[m] = {"Месяц": m, "Пайка план": 0, "Пайка факт": 0, "Сборка план": 0, "Сборка факт": 0,
+                               "Поступило план": 0, "Поступило факт": 0, "Логистика план": 0, "Логистика остаток": 0}
+            for k, v in r.items():
+                if k in ("Проект", "Месяц"):
+                    continue
+                if k == "Логистика факт":
+                    by_month[m]["Логистика остаток"] += v
+                elif k in by_month[m]:
+                    by_month[m][k] += v
+        dashboard = sorted(by_month.values(), key=lambda x: x["Месяц"])
+        dashboard_kpi = [
+            {"Показатель": "План пайки", "Значение": sum(r.get("Пайка план", 0) for r in master_from_sheet)},
+            {"Показатель": "Факт пайки", "Значение": sum(r.get("Пайка факт", 0) for r in master_from_sheet)},
+            {"Показатель": "План сборки", "Значение": sum(r.get("Сборка план", 0) for r in master_from_sheet)},
+            {"Показатель": "Факт сборки", "Значение": sum(r.get("Сборка факт", 0) for r in master_from_sheet)},
+            {"Показатель": "План поступлений", "Значение": sum(r.get("Поступило план", 0) for r in master_from_sheet)},
+            {"Показатель": "Факт поступлений", "Значение": sum(r.get("Поступило факт", 0) for r in master_from_sheet)},
+            {"Показатель": "План логистики", "Значение": sum(r.get("Логистика план", 0) for r in master_from_sheet)},
+            {"Показатель": "Факт логистики", "Значение": sum(r.get("Логистика факт", 0) for r in master_from_sheet)},
+            {"Показатель": "Остаток к оплате", "Значение": sum(r.get("Остаток к оплате", 0) for r in master_from_sheet)},
+        ]
+        return {
+            "dashboard_kpi": dashboard_kpi,
+            "master_overview": master_from_sheet,
+            "dashboard": dashboard,
+            "dashboard_by_project": master_from_sheet,
+        }
+    result = build_dashboard_from_sheets(wb)
     return {
-        "dashboard": dashboard,
-        "dashboard_by_project": by_project,
+        "dashboard_kpi": result["dashboard_kpi"],
+        "master_overview": result["master_overview"],
+        "dashboard": result["dashboard"],
+        "dashboard_by_project": result["dashboard_by_project"],
     }
 
 
